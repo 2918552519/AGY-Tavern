@@ -2526,7 +2526,7 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
                     card = store.import_character(tmp_path)
                 finally:
                     tmp_path.unlink(missing_ok=True)
-                self._send_json({"ok": True, "card": {"id": card["id"], "name": card["name"]}})
+                self._send_json({"ok": True, "card": {"id": card["id"], "name": card["name"]}, "era_sanitized": card.get("era_sanitized")})
                 return
 
             if path == "/api/import/lore":
@@ -3221,13 +3221,19 @@ def run_server(
     server = ThreadingHTTPServer((host, chosen_port), TavernRequestHandler)
     server.daemon_threads = True
     print("==================================================", flush=True)
-    print(f"  AGY-Tavern Web UI running at {url}", flush=True)
+    print(f"  AGY-Tavern v{APP_VERSION} Web UI running at {url}", flush=True)
     if LAN_MODE_ENABLED:
         lan_ip = _detect_lan_ipv4()
         print(f"  [LAN 手机访问] http://{lan_ip}:{chosen_port}", flush=True)
         print(f"  [LAN 安全口令 PIN] {LAN_PIN_CODE}  (仅限自家局域网使用！)", flush=True)
     if chosen_port != port:
         print(f"  (Port {port} is used by another instance; auto-switched to {chosen_port})", flush=True)
+    print("  [排障提示] 若浏览器打不开 / 访问超时 / 接口无响应：", flush=True)
+    print("    1) 请保持本黑框不要关闭，可手动复制上方网址到浏览器打开；", flush=True)
+    print("    2) 如开启了 UU 加速器 / 游戏加速器 / 全局代理，请将其关闭或把 127.0.0.1 加入直连白名单；", flush=True)
+    print("    3) 如被系统防火墙或杀毒软件拦截，请允许 Python 访问本地/专用网络。", flush=True)
+    if LAN_MODE_ENABLED:
+        print("    4) 手机连不上请确认与电脑在同一 Wi-Fi，关闭 VPN/加速器，并在防火墙放行当前端口。", flush=True)
     print("  Close this window (or press Ctrl+C) to stop.", flush=True)
     print("==================================================", flush=True)
     if open_browser:

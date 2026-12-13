@@ -305,8 +305,22 @@ function _buildSimChatCardHtml(title, rawLines, isTerminal) {
 function renderRichProse(raw) {
   // XSS-safe rich prose renderer (works in BOTH API & Antigravity modes)
   // Supports simulated Phone / PRTS Terminal group chat cards with zero system_prompt change
-  const src = String(raw || "");
+  let src = String(raw || "");
   if (!src) return "";
+
+  const eraFolds = [];
+  src = src
+    .replace(/<(?:StartPageHere|StatusPlaceHolderImpl|StatusBar)\s*\/?>/gi, "")
+    .replace(/<content\b[^>]*>([\s\S]*?)<\/content>/gi, "$1")
+    .replace(
+      /<(VariableInsert|VariableEdit|VariableDelete|VariableThink|UpdateVariable|era_data)\b[^>]*>([\s\S]*?)<\/\1>/gi,
+      (_, tag, inner) => {
+        const cleanInner = String(inner || "").trim();
+        if (!cleanInner) return "";
+        const idx = eraFolds.push({ tag, body: cleanInner }) - 1;
+        return `\n\u0000ERAFOLD_${idx}\u0000\n`;
+      }
+    );
 
   const tokens = [];
   const placeholder = idx => `\u0000SIMCHAT_${idx}\u0000`;
@@ -362,6 +376,13 @@ function renderRichProse(raw) {
 
   let rendered = _renderInlineMd(rebuilt.join("\n"));
   rendered = rendered.replace(/\u0000SIMCHAT_(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || "");
+  if (eraFolds.length) {
+    rendered = rendered.replace(/\u0000ERAFOLD_(\d+)\u0000/g, (_, idx) => {
+      const item = eraFolds[Number(idx)];
+      if (!item) return "";
+      return `<details class="copilot-think" style="margin:6px 0;"><summary>⚙️ 已自动折叠 ${esc(item.tag)} 变量脚本（${item.body.length} 字 · 点击查看）</summary><div>${esc(item.body)}</div></details>`;
+    });
+  }
   return rendered;
 }
 

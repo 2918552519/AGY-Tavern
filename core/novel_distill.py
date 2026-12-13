@@ -357,12 +357,160 @@ def _load_novel_chapters_for_distill_quotes(
     return loaded
 
 
+def _repair_json_strings_and_delimiters(candidate: str) -> str:
+    """State-machine repair for LLM-generated long Chinese JSON:
+    1. Escapes raw newlines/tabs and unescaped ASCII double quotes inside string values
+       (the #1 root cause of `Expecting ',' delimiter` in novel distillation).
+    2. Inserts missing commas between adjacent object properties or array items across newlines
+       outside string literals, and strips trailing commas before `}` / `]`.
+    """
+    src = str(candidate or "").replace("\r\n", "\n").replace("\r", "\n")
+    n = len(src)
+    out: list[str] = []
+    in_string = False
+    escape = False
+    i = 0
+
+    def _next_non_ws(pos: int) -> tuple[int, str]:
+        j = pos
+        while j < n and src[j] in " \t\n":
+            j += 1
+        return (j, src[j]) if j < n else (n, "")
+
+    while i < n:
+        ch = src[i]
+        if in_string:
+            if escape:
+                out.append(ch)
+                escape = False
+            elif ch == "\\":
+                out.append(ch)
+                escape = True
+            elif ch == "\n":
+                out.append("\\n")
+            elif ch == "\t":
+                out.append("\\t")
+            elif ch == '"':
+                j, nxt = _next_non_ws(i + 1)
+                is_closing = False
+                if nxt in ("", ":", "}", "]"):
+                    is_closing = True
+                elif nxt == ",":
+                    # Confirm the token after `,` can legitimately start a JSON key or value,
+                    # guarding against Chinese prose like `"他说"好吧",然后转身离开"`.
+                    _, after_comma = _next_non_ws(j + 1)
+                    if after_comma in ("", '"', "{", "[", "-", "}", "]") or after_comma.isdigit() or after_comma in "tfn":
+                        is_closing = True
+                elif nxt in ('"', "{", "[") and "\n" in src[i + 1 : j]:
+                    # Missing comma before next JSON key/item on a new line -> treat as valid close
+                    is_closing = True
+                if is_closing:
+                    in_string = False
+                    out.append('"')
+                else:
+                    out.append('\\"')
+            else:
+                out.append(ch)
+        else:
+            if ch == '"':
+                in_string = True
+                out.append(ch)
+            else:
+                out.append(ch)
+        i += 1
+
+    text = "".join(out)
+
+    # Pass 2: Fix missing commas & trailing commas strictly OUTSIDE string literals.
+    tokens_out: list[str] = []
+    m = len(text)
+    in_str = False
+    esc = False
+    k = 0
+    while k < m:
+        ch = text[k]
+        if in_str:
+            tokens_out.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+                # String just closed: if followed by a newline and a new key/element without comma, insert `,`
+                p = k + 1
+                saw_nl = False
+                while p < m and text[p] in " \t\n":
+                    if text[p] == "\n":
+                        saw_nl = True
+                    p += 1
+                if saw_nl and p < m and text[p] in ('"', "{", "["):
+                    tokens_out.append(",")
+            k += 1
+            continue
+
+        if ch == '"':
+            in_str = True
+            tokens_out.append(ch)
+            k += 1
+            continue
+
+        # Strip trailing comma before `}` or `]`
+        if ch == ",":
+            p = k + 1
+            while p < m and text[p] in " \t\n":
+                p += 1
+            if p < m and text[p] in "}]":
+                k += 1
+                continue
+
+        tokens_out.append(ch)
+
+        # Insert missing comma across newline when a value ends (`"`, `}`, `]`, digit, or e/l from true/false/null)
+        # and the next line immediately starts a new key/element (`"`, `{`, `[`).
+        if ch in ('"', "}", "]") or ch.isdigit() or ch in ("e", "l"):
+            # Only trigger for `e`/`l` when preceded by true/false/null
+            val_end = True
+            if ch in ("e", "l"):
+                tail = "".join(tokens_out[-5:])
+                val_end = tail.endswith("true") or tail.endswith("false") or tail.endswith("null")
+            if val_end:
+                p = k + 1
+                saw_nl = False
+                while p < m and text[p] in " \t\n":
+                    if text[p] == "\n":
+                        saw_nl = True
+                    p += 1
+                if saw_nl and p < m and text[p] in ('"', "{", "["):
+                    # Avoid inserting a comma after an object key that has `:` on the next line
+                    if ch == '"' and text[p] == '"':
+                        # Ensure the previous `"` wasn't a key followed by `:` (already handled since text[p] != ':')
+                        tokens_out.append(",")
+                    elif ch != '"' or text[p] in ("{", "["):
+                        tokens_out.append(",")
+        k += 1
+
+    return "".join(tokens_out)
+
+
 def _loads_tolerant_json(candidate: str) -> Any:
     try:
         return json.loads(candidate)
     except json.JSONDecodeError:
-        repaired = re.sub(r",\s*([}\]])", r"\1", candidate)
-        return json.loads(repaired)
+        pass
+    # Tier 2: tolerate unescaped control chars & trailing commas
+    stripped_trailing = re.sub(r",\s*([}\]])", r"\1", candidate)
+    try:
+        return json.loads(stripped_trailing, strict=False)
+    except json.JSONDecodeError:
+        pass
+    # Tier 3: full state-machine self-healing (unescaped quotes + missing commas + control chars)
+    repaired = _repair_json_strings_and_delimiters(candidate)
+    try:
+        return json.loads(repaired, strict=False)
+    except json.JSONDecodeError:
+        repaired_no_trailing = re.sub(r",\s*([}\]])", r"\1", repaired)
+        return json.loads(repaired_no_trailing, strict=False)
 
 
 def extract_json_object(raw_text: str) -> dict[str, Any]:
@@ -434,6 +582,7 @@ def _build_distill_prompts(
         sys_prompt = (
             "你是 AGY-Tavern 专业小说增量蒸馏师。严格输出一个合法的 JSON 对象（不要任何解释文字），"
             "只提取本段新出现的设定与剧情幕，不要重复已有词条和已有章节。"
+            "JSON 字符串正文内严禁出现未转义的英文半角双引号 \"，台词/强调/专名请一律使用中文弯引号 “” 或直角引号 「」。"
         )
         user_prompt = f"""请对《{title}》第 {start_ch}～{end_ch} 章进行【增量蒸馏】，返回严格 JSON：
 已有世界书词条（勿重复）：{", ".join(existing_lore_names) or "无"}
@@ -460,6 +609,7 @@ JSON 结构要求：
         "你是 AGY-Tavern 专业原创小说世界观蒸馏师。请将给定小说片段蒸馏成可直接开玩的四件套"
         "（世界线导演卡 + 精准世界书 + 分章主线剧本 + 主角人设卡）。"
         "必须只输出一个严格合法的 JSON 对象（可用 ```json 包裹），不要输出多余解释。"
+        "JSON 字符串正文内严禁出现未转义的英文半角双引号 \"，台词/强调/专名请一律使用中文弯引号 “” 或直角引号 「」。"
     )
     user_prompt = f"""请将《{title}》第 {start_ch}～{end_ch} 章蒸馏为 AGY-Tavern 四件套 JSON：
 - 主角定位：{role_hint}{note_hint}

@@ -2570,7 +2570,13 @@ async function handleFileUpload(file) {
       return;
     } else if (lower.endsWith(".png")) {
       const res = await api("/api/import/card", { filename: file.name, data_base64: b64 });
-      toast(`成功导入 PNG 角色卡：${res.card.name}`);
+      if (res.era_sanitized && res.era_sanitized.detected) {
+        const es = res.era_sanitized;
+        const dCnt = (es.disabled_var_entries || []).length;
+        toast(`✨ 已导入 ERA/MVU 大卡「${res.card.name}」：自动净化 ${es.stripped_first_mes_chars || 0} 字变量脚本并暂停 ${dCnt} 条强制变量词条（可点 AI 助手转为原生状态栏）`, 5200);
+      } else {
+        toast(`成功导入 PNG 角色卡：${res.card.name}`);
+      }
       switchTab("characters");
     } else {
       const text = await file.text();
@@ -2581,7 +2587,13 @@ async function handleFileUpload(file) {
         switchTab("lorebooks");
       } else {
         const res = await api("/api/import/card", { filename: file.name, data_base64: b64 });
-        toast(`成功导入 JSON 角色卡：${res.card.name}`);
+        if (res.era_sanitized && res.era_sanitized.detected) {
+          const es = res.era_sanitized;
+          const dCnt = (es.disabled_var_entries || []).length;
+          toast(`✨ 已导入 ERA/MVU 大卡「${res.card.name}」：自动净化 ${es.stripped_first_mes_chars || 0} 字变量脚本并暂停 ${dCnt} 条强制变量词条（可点 AI 助手转为原生状态栏）`, 5200);
+        } else {
+          toast(`成功导入 JSON 角色卡：${res.card.name}`);
+        }
         switchTab("characters");
       }
     }

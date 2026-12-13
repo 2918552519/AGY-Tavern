@@ -8,12 +8,20 @@ android {
     namespace = "com.agytavern.app"
     compileSdk = 34
 
+    val envVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull()
+    val envVersionName = System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() }
+    val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    val ksPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    val ksAlias = System.getenv("ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "agytavern"
+    val ksKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: ksPassword
+    val hasReleaseSigning = ksPath != null && ksPassword != null && file(ksPath).exists()
+
     defaultConfig {
         applicationId = "com.agytavern.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 50
-        versionName = "0.5.0"
+        versionCode = envVersionCode ?: 51
+        versionName = envVersionName ?: "0.5.1"
 
         ndk {
             // arm64-v8a covers 99%+ modern Android devices (~18MB APK).
@@ -25,14 +33,30 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storePassword = ksPassword
+                keyAlias = ksAlias
+                keyPassword = ksKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
             isMinifyEnabled = false
-            // Sign with debug key by default so GitHub Actions release APK is directly installable
-            signingConfig = signingConfigs.getByName("debug")
+            // Use permanent release keystore when configured (enables lossless in-place APK upgrades);
+            // fall back to debug key only for unconfigured local dev builds.
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

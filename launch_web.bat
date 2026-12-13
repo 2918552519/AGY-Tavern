@@ -42,6 +42,7 @@ if exist "%~dp0bootstrap_python.ps1" (
 )
 
 echo [ERROR] Python 3.10+ is required and automatic portable bootstrap failed.
+echo [TIP] If download timed out, please temporarily disable UU Accelerator / global proxy / firewall blocking and retry.
 echo Please install Python 3.10+ from https://www.python.org/downloads/ and try again.
 pause
 exit /b 1

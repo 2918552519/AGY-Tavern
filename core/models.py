@@ -129,6 +129,91 @@ def extract_png_character_json(png_source: Path | bytes) -> dict[str, Any]:
     return json.loads(decoded)
 
 
+_ERA_BLOCK_RE = re.compile(
+    r"<(VariableInsert|VariableEdit|VariableDelete|VariableThink|UpdateVariable|era_data|script|style)\b[^>]*>[\s\S]*?</\1>",
+    re.IGNORECASE,
+)
+_ERA_SELF_CLOSING_RE = re.compile(
+    r"<(?:StartPageHere|StatusPlaceHolderImpl|StatusBar|UpdateVariable)\s*/?>",
+    re.IGNORECASE,
+)
+_ERA_CONTENT_WRAP_RE = re.compile(r"<content\b[^>]*>([\s\S]*?)</content>", re.IGNORECASE)
+_ERA_RULE_NAME_RE = re.compile(
+    r"(?:^|\b)(?:ERA|MVU)\s*(?:变量|規則|规则|更新|操作|意图|強制|强制)|变量(?:强制|操作|更新|意图|说明|规则)",
+    re.IGNORECASE,
+)
+_ERA_RULE_BODY_RE = re.compile(
+    r"<(?:VariableInsert|VariableEdit|VariableDelete|VariableThink|UpdateVariable|era_data)>|_\.set\s*\(|getvar\s*\(",
+    re.IGNORECASE,
+)
+
+
+def sanitize_st_script_text(text: str) -> tuple[str, int]:
+    """Strip SillyTavern ERA/MVU/TavernHelper variable blocks & placeholder tags from card prose."""
+    src = str(text or "")
+    if not src:
+        return "", 0
+    cleaned = _ERA_BLOCK_RE.sub("", src)
+    cleaned = _ERA_SELF_CLOSING_RE.sub("", cleaned)
+    cleaned = _ERA_CONTENT_WRAP_RE.sub(lambda m: m.group(1), cleaned)
+    cleaned = re.sub(r"\r\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    stripped = max(0, len(src.strip()) - len(cleaned))
+    return cleaned, stripped
+
+
+def _sanitize_era_mvu_card(card: dict[str, Any], extensions: dict[str, Any]) -> None:
+    """Detect & purify heavy SillyTavern ERA/MVU/TavernHelper cards without breaking normal cards."""
+    has_th = bool(extensions.get("tavern_helper") or extensions.get("TavernHelper_scripts"))
+    fm_raw = str(card.get("first_mes") or "")
+    has_era_tags = bool(
+        _ERA_BLOCK_RE.search(fm_raw)
+        or _ERA_SELF_CLOSING_RE.search(fm_raw)
+    )
+
+    book = card.get("character_book")
+    entries = book.get("entries") if isinstance(book, dict) and isinstance(book.get("entries"), list) else []
+    has_era_entries = any(
+        _ERA_RULE_NAME_RE.search(str(e.get("comment") or e.get("name") or ""))
+        or _ERA_RULE_BODY_RE.search(str(e.get("content") or ""))
+        for e in entries
+    )
+
+    if not (has_th or has_era_tags or has_era_entries):
+        return
+
+    clean_fm, stripped_fm = sanitize_st_script_text(fm_raw)
+    if stripped_fm > 0:
+        card["first_mes"] = clean_fm or f"（已导入 {card.get('name', '角色卡')}，请开始你的冒险。）"
+
+    stripped_alt = 0
+    if card.get("alternate_greetings"):
+        new_alts = []
+        for g in card["alternate_greetings"]:
+            cg, st = sanitize_st_script_text(g)
+            stripped_alt += st
+            new_alts.append(cg if st > 0 else g)
+        card["alternate_greetings"] = new_alts
+
+    disabled_names: list[str] = []
+    for e in entries:
+        if not e.get("enabled", True):
+            continue
+        ename = str(e.get("comment") or e.get("name") or "").strip()
+        econtent = str(e.get("content") or "")
+        if e.get("constant") and (_ERA_RULE_NAME_RE.search(ename) or _ERA_RULE_BODY_RE.search(econtent)):
+            e["enabled"] = False
+            e["_era_auto_disabled"] = True
+            disabled_names.append(ename or str(e.get("uid", "")))
+
+    card["era_sanitized"] = {
+        "detected": True,
+        "has_tavern_helper": has_th,
+        "stripped_first_mes_chars": stripped_fm + stripped_alt,
+        "disabled_var_entries": disabled_names,
+    }
+
+
 def normalize_character_card(raw: dict[str, Any], card_id: str | None = None) -> dict[str, Any]:
     """Normalize SillyTavern V1, V2, V3, or native AGY-Tavern character JSON."""
     data = raw.get("data", raw) if isinstance(raw.get("data"), dict) else raw
@@ -187,6 +272,7 @@ def normalize_character_card(raw: dict[str, Any], card_id: str | None = None) ->
         card["codex_schema"] = data["codex_schema"]
     if isinstance(data.get("initial_choices"), list) and data["initial_choices"]:
         card["initial_choices"] = [str(c).strip() for c in data["initial_choices"] if str(c).strip()][:5]
+    _sanitize_era_mvu_card(card, extensions)
     return card
 
 
