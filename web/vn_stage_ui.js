@@ -91,9 +91,17 @@
     } catch (e) {}
   }
 
-  function setStageDisplayMode(mode) {
+  function setStageDisplayMode(mode, opts) {
+    var silent = Boolean(opts && opts.silent);
     var next = mode === "vn" ? "vn" : "scroll";
     if (VN.mode === next) return;
+    var vbBefore = document.getElementById("viewBody");
+    var sessNow = (typeof DATA !== "undefined" && DATA) ? DATA.active_session : (window.DATA && window.DATA.active_session);
+    if (VN.mode === "scroll" && next === "vn" && vbBefore) {
+      VN._savedScrollTop = vbBefore.scrollTop;
+      VN._savedNearBottom = (vbBefore.scrollHeight - vbBefore.scrollTop - vbBefore.clientHeight) <= 120;
+      VN._savedFloor = sessNow ? sessNow.current_floor : null;
+    }
     VN.mode = next;
     if (document.body) document.body.classList.toggle("vn-active", next === "vn");
     try {
@@ -112,7 +120,26 @@
     if (typeof renderTopbar === "function") renderTopbar();
     if (typeof renderStage === "function") renderStage({ force: true });
     if (typeof renderActionDock === "function") renderActionDock();
-    _notify(next === "vn" ? "🎮 已切换至「Galgame 视觉舞台模式」" : "📜 已切换回「小说卷轴模式」");
+    if (next === "scroll") {
+      var curFloor = sessNow ? sessNow.current_floor : null;
+      var shouldGoBottom = (VN._savedNearBottom !== false) || (VN._savedFloor !== null && curFloor !== VN._savedFloor);
+      var restorePos = function () {
+        var vbAfter = document.getElementById("viewBody");
+        if (!vbAfter) return;
+        if (shouldGoBottom) {
+          vbAfter.scrollTop = vbAfter.scrollHeight;
+        } else if (typeof VN._savedScrollTop === "number") {
+          vbAfter.scrollTop = Math.min(VN._savedScrollTop, vbAfter.scrollHeight);
+        }
+      };
+      requestAnimationFrame(function () {
+        restorePos();
+        setTimeout(restorePos, 45);
+      });
+    }
+    if (!silent) {
+      _notify(next === "vn" ? "🎮 已切换至「Galgame 视觉舞台模式」" : "📜 已切换回「小说卷轴模式」");
+    }
   }
 
   function toggleStageDisplayMode() {

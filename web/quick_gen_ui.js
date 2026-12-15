@@ -172,6 +172,9 @@
       });
       _QG_BUSY = false;
       if (autoStart && res && res.session_id) {
+        if (!isChar && typeof setStageDisplayMode === "function") {
+          setStageDisplayMode("scroll", { silent: true });
+        }
         if (typeof toast === "function") {
           toast(
             isChar

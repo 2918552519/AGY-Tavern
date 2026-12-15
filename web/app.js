@@ -1863,6 +1863,7 @@ async function startScenario(scenarioId) {
   const actSel = document.getElementById(`scStartAct_${scenarioId}`);
   const start_act = actSel ? actSel.value : null;
   await api("/api/session/start", { scenario_id: scenarioId, start_act });
+  if (typeof setStageDisplayMode === "function") setStageDisplayMode("scroll", { silent: true });
   const apiOn = typeof isApiMode === "function" && isApiMode();
   toast(apiOn
     ? "📜 剧本已开局！右侧已加载章节进度条，直接在下方输入或点击选项即可开始游玩！"
