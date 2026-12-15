@@ -1,6 +1,6 @@
 {
   "id": "rezero_world",
-  "name": "从零开始的异世界生活 (Re:Zero 世界书)",
+  "name": "从零开始的异世界生活 (Re:Zero 300条中英日三语世界书)",
   "scan_depth": 4,
   "recursive_scanning": false,
   "max_recursion_steps": 3,
@@ -47,7 +47,10 @@
         "Undead Catastrophe",
         "Undead War",
         "Vollachia Undead Disaster",
-        "Arc 8 Great Disaster"
+        "Arc 8 Great Disaster",
+        "佛拉基亚",
+        "佛拉基亚帝国",
+        "大灾厄"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -99,7 +102,12 @@
         "Mana Saturation",
         "Excess Mana Syndrome",
         "Mana Toxicity",
-        "Mana Overaccumulation"
+        "Mana Overaccumulation",
+        "玛那",
+        "魔力",
+        "门受损",
+        "门破损",
+        "鬼族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -156,7 +164,8 @@
         "Magical Reserve",
         "MP",
         "M.P",
-        "M.P."
+        "M.P.",
+        "玛那"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -209,7 +218,13 @@
         "Corrupted by Miasma",
         "Saturated with Miasma",
         "Dense Miasma",
-        "Miasma Filled Area"
+        "Miasma Filled Area",
+        "玛那",
+        "魔力",
+        "瘴气",
+        "魔女残香",
+        "残香",
+        "鬼族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -262,7 +277,11 @@
         "Shaved Their Lifespan",
         "Drained Their Od",
         "Returned to Od Lagna",
-        "Od Depletion"
+        "Od Depletion",
+        "欧德拉格纳",
+        "世界根源",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -320,7 +339,9 @@
         "Mana Circulation Disorder",
         "Innate Magical Defect",
         "Congenital Mana Disorder",
-        "Congenital Magical Constitution"
+        "Congenital Magical Constitution",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -363,7 +384,12 @@
         "Excess Mana",
         "Overflowing Od",
         "Environmental Mana Overflow",
-        "Mana Saturation"
+        "Mana Saturation",
+        "玛那",
+        "魔力",
+        "发魔期",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -410,7 +436,11 @@
         "Mana Ran Wild",
         "Emotional Magic Overflow",
         "Lost Control of Mana",
-        "Magical Rampage"
+        "Magical Rampage",
+        "玛那",
+        "魔力",
+        "玛那过载",
+        "拉姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -461,7 +491,12 @@
         "Explosive Magic Stone",
         "Magical Fuel",
         "Elemental Crystal",
-        "Mana Battery"
+        "Mana Battery",
+        "玛那",
+        "魔力",
+        "拉格迈特",
+        "魔水晶",
+        "魔矿石"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -503,7 +538,11 @@
         "Great Spirit's Anchor",
         "Powered by a Glintstone",
         "Consumed a Glintstone",
-        "Glintstone Shattered"
+        "Glintstone Shattered",
+        "玛那",
+        "魔力",
+        "辉石",
+        "大精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -546,7 +585,8 @@
         "Shattered Night Banisher",
         "Broke Night Banisher",
         "Night Banisher Illusion",
-        "Controlled the Illusion"
+        "Controlled the Illusion",
+        "夜拂"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -606,7 +646,11 @@
         "Mana Nullification Crystal",
         "Mana Suppression Stone",
         "Anti-Mana Stone",
-        "Mana Dampening Stone"
+        "Mana Dampening Stone",
+        "玛那",
+        "魔力",
+        "魔水晶",
+        "魔矿石"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -640,7 +684,11 @@
         "Mana Sealing Stone",
         "Sealing Stone",
         "Anti-Magic Stone",
-        "Authority Sealing Stone"
+        "Authority Sealing Stone",
+        "玛那",
+        "魔力",
+        "鬼族",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -678,7 +726,12 @@
         "Miasmatic Stones",
         "Cursed Miasma Stone",
         "Black Miasma Stone",
-        "Miasma Ore"
+        "Miasma Ore",
+        "瘴气",
+        "魔女残香",
+        "残香",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -722,7 +775,11 @@
         "Harvested Magic Crystals",
         "Artificially Created Magic Crystals",
         "Crystal Palace",
-        "Spirit-Derived Magic Crystal"
+        "Spirit-Derived Magic Crystal",
+        "玛那",
+        "魔力",
+        "魔水晶",
+        "魔矿石"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -761,7 +818,8 @@
         "Magical Science",
         "Academic Magic",
         "Magical Research Program",
-        "Magic Research Field"
+        "Magic Research Field",
+        "拉姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -797,7 +855,9 @@
         "Malediction",
         "Maledictions",
         "Hex",
-        "Hexes"
+        "Hexes",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -841,7 +901,10 @@
         "Curse Removal",
         "Extracted a Curse",
         "Black Mist Curse",
-        "Curse Manifested as Black Mist"
+        "Curse Manifested as Black Mist",
+        "咒术",
+        "诅咒",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -884,7 +947,9 @@
         "Curse Effect Activated",
         "Point of No Return",
         "Curse Fully Activated",
-        "Activation Conditions Fulfilled"
+        "Activation Conditions Fulfilled",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -930,7 +995,9 @@
         "Self-Imposed Curse Mark",
         "Altered the Curse Conditions",
         "Changed the Curse Conditions",
-        "Oath Curse Activated"
+        "Oath Curse Activated",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -965,7 +1032,10 @@
         "Immortal Curse Doll",
         "Regenerating Curse Doll",
         "Curse Puppet",
-        "Cursed Puppet"
+        "Cursed Puppet",
+        "咒术",
+        "诅咒",
+        "咒人形"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1006,7 +1076,13 @@
         "Eastern Nation",
         "Lion Kingdom",
         "Lion Kingdom of Lugunica",
-        "Kingdom Protected by the Divine Dragon"
+        "Kingdom Protected by the Divine Dragon",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1047,7 +1123,13 @@
         "Prevented from Reaching Od Lagna",
         "Endless Reincarnation",
         "Forced Reincarnation",
-        "Bound by Thorns"
+        "Bound by Thorns",
+        "欧德拉格纳",
+        "世界根源",
+        "欧德",
+        "生命力",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1078,7 +1160,9 @@
         "Curse of Ashen Thorns",
         "Thorn Binding Curse",
         "Ashen Thorn Curse",
-        "Binding Thorn Curse"
+        "Binding Thorn Curse",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1117,7 +1201,13 @@
         "Mana Drained by a Wolgarm",
         "Curse from a Wolgarm Bite",
         "Dormant Wolgarm Curse",
-        "Wolgarm Curse Activated"
+        "Wolgarm Curse Activated",
+        "玛那",
+        "魔力",
+        "咒术",
+        "诅咒",
+        "乌鲁克鲁姆",
+        "沃尔加姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1150,7 +1240,14 @@
         "Cursed Dragon's Blood",
         "Dragon Blood Affliction",
         "Dragon Blood Corruption",
-        "Dragon Blood Curse Mark"
+        "Dragon Blood Curse Mark",
+        "欧德",
+        "生命力",
+        "咒术",
+        "诅咒",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1191,7 +1288,9 @@
         "Distance Limit Activated",
         "Curse Activated by Distance",
         "Curse Mark Carved",
-        "Ginunhive Curse"
+        "Ginunhive Curse",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1361,7 +1460,8 @@
         "Half Elf People",
         "ハーフエルフ",
         "Hāfu Erufu",
-        "Hafu Erufu"
+        "Hafu Erufu",
+        "半精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1410,7 +1510,11 @@
         "Oni Synesthesia",
         "Oni God",
         "One-Horned Oni",
-        "Two-Horned Oni"
+        "Two-Horned Oni",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1451,7 +1555,13 @@
         "Eastern Nation",
         "Lion Kingdom",
         "Lion Kingdom of Lugunica",
-        "Kingdom Protected by the Divine Dragon"
+        "Kingdom Protected by the Divine Dragon",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1487,7 +1597,8 @@
         "Humanoid Giant",
         "Giant Humanoid",
         "巨人",
-        "Kyojin"
+        "Kyojin",
+        "巨人族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1594,7 +1705,8 @@
         "Hare Ears",
         "Hare Tail",
         "Bear Ears",
-        "Bear Tail"
+        "Bear Tail",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1634,7 +1746,8 @@
         "Dog Folk",
         "Dog Tribe",
         "Canine Demi-Human",
-        "Canine Humanoid"
+        "Canine Humanoid",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1674,7 +1787,8 @@
         "Dogfolk",
         "Dog Folk",
         "Dog Tribe",
-        "Canine Tribe"
+        "Canine Tribe",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1716,7 +1830,8 @@
         "Lupine Race",
         "Lupine People",
         "Wolf Demi-Human",
-        "Wolf Demihuman"
+        "Wolf Demihuman",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1760,7 +1875,8 @@
         "Feline Folk",
         "Cat Beastfolk",
         "Cat Beastman",
-        "Cat Beastmen"
+        "Cat Beastmen",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1827,7 +1943,8 @@
         "Tiger Folk",
         "Tiger People",
         "Tiger Tribe",
-        "Tiger Race"
+        "Tiger Race",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1865,7 +1982,8 @@
         "Boarfolk",
         "Boar Folk",
         "Pig Demi-Human",
-        "Swine Demi-Human"
+        "Swine Demi-Human",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1900,7 +2018,14 @@
         "Lugunican Royal Administration",
         "Kingdom Government",
         "Dragon Kingdom Administration",
-        "Lugunican Governing Authority"
+        "Lugunican Governing Authority",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "权能",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1943,7 +2068,8 @@
         "Lion Tribe",
         "Lion Race",
         "Lion-Human Race",
-        "Lion-Human Tribe"
+        "Lion-Human Tribe",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -1984,7 +2110,8 @@
         "Batfolk",
         "Bat Tribe",
         "Bat-Human Tribe",
-        "Vampire Bat Human"
+        "Vampire Bat Human",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2020,7 +2147,8 @@
         "Mole Tribe",
         "Mole Folk",
         "Mole People",
-        "Burrowing Demi-Humans"
+        "Burrowing Demi-Humans",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2099,7 +2227,8 @@
         "Multi-Armed Demi-Humans",
         "Multi-Armed Clan",
         "Four-Armed Tribe",
-        "Five-Armed Tribe"
+        "Five-Armed Tribe",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2172,7 +2301,8 @@
         "Insect Demi-Humans",
         "Insect-Type Demi-Humans",
         "Insectoid Tribe",
-        "Insectoid Clan"
+        "Insectoid Clan",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2247,7 +2377,8 @@
         "Cervine Demi-Human",
         "Deer Demi-Human",
         "Antlered People",
-        "Antlered Race"
+        "Antlered Race",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2284,7 +2415,8 @@
         "Fox Tribe",
         "Kitsune Race",
         "Kitsune People",
-        "Fox Demi-Human"
+        "Fox Demi-Human",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2321,7 +2453,13 @@
         "Volcanica Worship",
         "Faith of the Divine Dragon",
         "Lugunican Religious Tradition",
-        "Lugunican Religious Beliefs"
+        "Lugunican Religious Beliefs",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2359,7 +2497,9 @@
         "One-Eyed Folk",
         "One-Eyed Demi-Human",
         "One-Eyed Giant",
-        "Giant-Eyed Race"
+        "Giant-Eyed Race",
+        "巨人族",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2397,7 +2537,9 @@
         "Blade People",
         "Weapon-Born",
         "Weapon-Bodied Race",
-        "Metallized Race"
+        "Metallized Race",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2432,7 +2574,8 @@
         "Glintstone People",
         "Glintstone Race",
         "Light People",
-        "Luminous People"
+        "Luminous People",
+        "辉石"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2470,7 +2613,8 @@
         "Wing Folk",
         "Wing Tribe",
         "Winged Tribe",
-        "Winged Species"
+        "Winged Species",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2509,7 +2653,8 @@
         "Horse Demi-Human",
         "Horse Demi-Humans",
         "Equine Demi-Human",
-        "Equine People"
+        "Equine People",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2563,7 +2708,9 @@
         "Witchbeast Horn",
         "Broken Witchbeast Horn",
         "Attack Hue",
-        "Artificial Beast Created by the Witch of Gluttony"
+        "Artificial Beast Created by the Witch of Gluttony",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2608,7 +2755,12 @@
         "Feared Around the World",
         "Eternal Witchbeast",
         "World-Calamity Witchbeast",
-        "Created by Daphne"
+        "Created by Daphne",
+        "白鲸",
+        "大兔",
+        "黑蛇",
+        "达芙妮",
+        "暴食魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2654,7 +2806,8 @@
         "Flying Whale",
         "Great Waterfall",
         "Lye's Pet",
-        "Defeated the White Whale"
+        "Defeated the White Whale",
+        "白鲸"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2695,7 +2848,8 @@
         "Infinite Rabbits",
         "Great Rabbit Appeared",
         "Great Rabbit Swarm",
-        "Great Rabbit Colony"
+        "Great Rabbit Colony",
+        "大兔"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2731,7 +2885,8 @@
         "Saiaku no Maju",
         "Greatest Witchbeast",
         "Deadliest Witchbeast",
-        "Calamity Serpent"
+        "Calamity Serpent",
+        "黑蛇"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2777,7 +2932,15 @@
         "Economic Decline",
         "Economic Recovery",
         "Famine",
-        "Resource Prices"
+        "Resource Prices",
+        "玛那",
+        "魔力",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2819,7 +2982,10 @@
         "Guiltylowe Roar",
         "Forest Boss Witchbeast",
         "Silent Predator",
-        "Mana-Rich Forest"
+        "Mana-Rich Forest",
+        "玛那",
+        "魔力",
+        "吉尔提拉乌"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2858,7 +3024,11 @@
         "Wolgarm Witchbeast",
         "Wolf Witchbeast",
         "Cursed Wolf",
-        "Curse Wolf"
+        "Curse Wolf",
+        "咒术",
+        "诅咒",
+        "乌鲁克鲁姆",
+        "沃尔加姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -2899,7 +3069,10 @@
         "Giant Snowball",
         "Elior Forest Witchbeast",
         "Lone Witchbeast",
-        "One-Horned Snow Beast"
+        "One-Horned Snow Beast",
+        "冰结之森",
+        "艾利欧尔大森林",
+        "巨人族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3079,7 +3252,8 @@
         "Flying Rat Witchbeast",
         "Giant Rat Witchbeast",
         "Rat-Like Witchbeast",
-        "Rat-Type Magical Beast"
+        "Rat-Type Magical Beast",
+        "巨人族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3118,7 +3292,8 @@
         "Wild Ape",
         "Wild Apes",
         "Powerful Ape",
-        "Powerful Apes"
+        "Powerful Apes",
+        "巨人族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3152,7 +3327,9 @@
         "Inflating Possum",
         "Balloon Possum",
         "Suicide Possum",
-        "Opossum Witchbeast"
+        "Opossum Witchbeast",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3196,7 +3373,13 @@
         "Sage Flugel",
         "Reid Astrea",
         "Divine Dragon Volcanica",
-        "Lugunican Economy"
+        "Lugunican Economy",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3238,7 +3421,8 @@
         "Attacked by a Spotted King Dog",
         "Tracked by a Spotted King Dog",
         "Beast Master's Spotted King Dog",
-        "Giant Hyena-Like Witchbeast"
+        "Giant Hyena-Like Witchbeast",
+        "巨人族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3314,7 +3498,9 @@
         "One-Horn Mice",
         "Dimril Species",
         "Horned Rodent Witchbeast",
-        "Mouse Witchbeast"
+        "Mouse Witchbeast",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3351,7 +3537,9 @@
         "Water Monster",
         "Aquatic Mana Beast",
         "Lake Witchbeast",
-        "River Witchbeast"
+        "River Witchbeast",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3394,7 +3582,9 @@
         "Spiritual Entity",
         "Mana Entity",
         "Spirit Lifeform",
-        "Spiritual Lifeform"
+        "Spiritual Lifeform",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3597,7 +3787,9 @@
         "Supreme Spirit",
         "Supreme Spirits",
         "World-Class Spirit",
-        "Greater Spirit"
+        "Greater Spirit",
+        "大精灵",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3635,7 +3827,13 @@
         "Lugunican Military Forces",
         "Lugunican War Forces",
         "Royal Army",
-        "Lugunican Army"
+        "Lugunican Army",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3676,7 +3874,8 @@
         "Evil Spirit",
         "Spirit Human",
         "Unusual Spirit",
-        "Rare Spirit"
+        "Rare Spirit",
+        "人工精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3753,7 +3952,8 @@
         "Manufactured Spirits",
         "Created Spirit",
         "Synthetic Spirit",
-        "Artificial Spiritual Being"
+        "Artificial Spiritual Being",
+        "人工精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3789,7 +3989,9 @@
         "Spirit Human Hybrid",
         "Spirit-Blooded Human",
         "Half-Spirit Human",
-        "Spirit Descendant"
+        "Spirit Descendant",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3836,7 +4038,9 @@
         "Great Spirit of Wind",
         "Great Spirit of Earth",
         "Governs an Element",
-        "Resides Within a Great Nation"
+        "Resides Within a Great Nation",
+        "大精灵",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3873,7 +4077,15 @@
         "Artificial Spirit Puck",
         "Emilia's Spirit",
         "Beast of Eternal Winter",
-        "Great Spirit of Fire"
+        "Great Spirit of Fire",
+        "玛那",
+        "魔力",
+        "大精灵",
+        "人工精灵",
+        "帕克",
+        "终焉之兽",
+        "爱蜜莉雅",
+        "莉雅"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3909,7 +4121,15 @@
         "Great Spirit of Fire Mana",
         "Artificial Spirit Puck",
         "Emilia's Spirit",
-        "Beast of Eternal Winter"
+        "Beast of Eternal Winter",
+        "玛那",
+        "魔力",
+        "大精灵",
+        "人工精灵",
+        "帕克",
+        "终焉之兽",
+        "爱蜜莉雅",
+        "莉雅"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3954,7 +4174,12 @@
         "Great Spirit of Gusteko",
         "Protector of Gusteko",
         "Spirit of Paradochia",
-        "Great Spirit of Water"
+        "Great Spirit of Water",
+        "欧德",
+        "生命力",
+        "古斯提科",
+        "圣王国",
+        "大精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -3998,7 +4223,12 @@
         "Guardian of Gusteko",
         "Great Spirit of Gusteko",
         "Protector of Gusteko",
-        "Spirit of Paradochia"
+        "Spirit of Paradochia",
+        "欧德",
+        "生命力",
+        "古斯提科",
+        "圣王国",
+        "大精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4039,7 +4269,12 @@
         "Twelve-Year Migration",
         "Muspel's Movement",
         "Muspel's Earthquake",
-        "Great Spirit of Earth"
+        "Great Spirit of Earth",
+        "玛那",
+        "魔力",
+        "佛拉基亚",
+        "佛拉基亚帝国",
+        "大精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4085,7 +4320,13 @@
         "Noble District",
         "Commercial District",
         "Commoner District",
-        "Slums"
+        "Slums",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4125,7 +4366,12 @@
         "Sacred Vollachia Empire",
         "Twelve-Year Migration",
         "Muspel's Movement",
-        "Muspel's Earthquakes"
+        "Muspel's Earthquakes",
+        "玛那",
+        "魔力",
+        "佛拉基亚",
+        "佛拉基亚帝国",
+        "大精灵"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4166,7 +4412,16 @@
         "Bloodthirsty Spirit",
         "Spirit of Slaughter",
         "Predated the Witch and the Dragon",
-        "Wind Spirit of Kararagi"
+        "Wind Spirit of Kararagi",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力",
+        "卡拉拉基",
+        "大精灵",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4207,7 +4462,16 @@
         "Bloodthirsty Spirit",
         "Spirit of Slaughter",
         "Predated the Witch and the Dragon",
-        "Wind Spirit of Kararagi"
+        "Wind Spirit of Kararagi",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力",
+        "卡拉拉基",
+        "大精灵",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4238,7 +4502,11 @@
         "Dragon-kind",
         "Dragonkind",
         "Draconic",
-        "Draconic-Kind"
+        "Draconic-Kind",
+        "鬼族",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4282,7 +4550,12 @@
         "Dragon Mana",
         "Dragon Technique",
         "Dragon Skill",
-        "Dragon's Breath"
+        "Dragon's Breath",
+        "玛那",
+        "魔力",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4321,7 +4594,11 @@
         "Dragon Protective Scales",
         "竜鱗",
         "Ryūrin",
-        "Ryuurin"
+        "Ryuurin",
+        "鬼族",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4357,7 +4634,13 @@
         "Dragon Crown Halo",
         "Dragon Defensive Halo",
         "Dragon Aura",
-        "Draconic Aura"
+        "Draconic Aura",
+        "玛那",
+        "魔力",
+        "鬼族",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4392,7 +4675,10 @@
         "Core of a Dragon",
         "Dragon's Core",
         "Dragon's Heart",
-        "Dragon Life Core"
+        "Dragon Life Core",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4431,7 +4717,12 @@
         "Sacred Dragon Blood",
         "Dragon Blood Relic",
         "Blood of a Dragon",
-        "Blood from a Dragon"
+        "Blood from a Dragon",
+        "欧德",
+        "生命力",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4472,7 +4763,13 @@
         "Dragonblood",
         "Dragon-Blooded",
         "Dragon-Human",
-        "Draconic Humanoid"
+        "Draconic Humanoid",
+        "欧德",
+        "生命力",
+        "鬼族",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4536,7 +4833,13 @@
         "Tigracy Bridge",
         "Priestellan Council of Ten",
         "Hoshin of the Wilderness",
-        "Battle for Priestella"
+        "Battle for Priestella",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "普利斯提拉",
+        "水门都市",
+        "卡拉拉基"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4579,7 +4882,10 @@
         "Eliq",
         "Aires",
         "Agaress",
-        "Gyrus"
+        "Gyrus",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4615,7 +4921,10 @@
         "Flying Lesser Dragon",
         "Aerial Dragon",
         "Sky Dragon",
-        "Sky Dragons"
+        "Sky Dragons",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4650,7 +4959,10 @@
         "Lesser Water Dragon",
         "Lesser Water Dragons",
         "Water Dragon Race",
-        "Water Dragon Tribe"
+        "Water Dragon Tribe",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4711,7 +5023,8 @@
         "Witch Factor Bearer",
         "Authority Bearer",
         "Deadly Sin Witch",
-        "Archaic Witch"
+        "Archaic Witch",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4781,7 +5094,9 @@
         "Witch Satella",
         "Envy's Witch",
         "Witch of Jealousy",
-        "Queen of Shadows"
+        "Queen of Shadows",
+        "莎缇拉",
+        "嫉妒魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4817,7 +5132,10 @@
         "Greed's Witch",
         "Ancient Witch of Greed",
         "Greed Authority Bearer",
-        "Witch Echidna"
+        "Witch Echidna",
+        "艾姬多娜",
+        "强欲魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4852,7 +5170,9 @@
         "Witch Minerva",
         "Ancient Witch of Wrath",
         "Wrath Bearer",
-        "Witch of the Sin of Wrath"
+        "Witch of the Sin of Wrath",
+        "密涅瓦",
+        "愤怒魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4885,7 +5205,9 @@
         "Sekhmet the Witch of Sloth",
         "Witch of Sloth Sekhmet",
         "Sloth's Witch",
-        "Ancient Witch of Sloth"
+        "Ancient Witch of Sloth",
+        "塞赫麦特",
+        "怠惰魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4925,7 +5247,12 @@
         "Suwen Company",
         "Commercial District",
         "Trade Hub",
-        "Border City"
+        "Border City",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "佛拉基亚",
+        "佛拉基亚帝国"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4961,7 +5288,9 @@
         "Ancient Witch of Gluttony",
         "Witch of Hunger",
         "Gluttonous Witch",
-        "Creator of Witchbeasts"
+        "Creator of Witchbeasts",
+        "达芙妮",
+        "暴食魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -4996,7 +5325,10 @@
         "Witch Typhon",
         "Pride Bearer",
         "Pride Authority Holder",
-        "Ancient Witch of Pride"
+        "Ancient Witch of Pride",
+        "堤丰",
+        "傲慢魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5032,7 +5364,9 @@
         "Witch Carmilla",
         "Lust's Witch",
         "Faceless Bride",
-        "Witch of Lust Carmilla"
+        "Witch of Lust Carmilla",
+        "卡蜜拉",
+        "色欲魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5140,7 +5474,8 @@
         "Cultist Poison Stone",
         "Embedded Magic Stone",
         "Witch Cult Sacrificial Pawn",
-        "Returned to Their Normal Life"
+        "Returned to Their Normal Life",
+        "魔女教"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5194,7 +5529,9 @@
         "Manifested an Authority",
         "Commands Witch Cultists",
         "Archbishop Seat",
-        "Vacant Sin Archbishop Seat"
+        "Vacant Sin Archbishop Seat",
+        "魔女教",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5235,7 +5572,14 @@
         "Royal Candidate Selection",
         "Selection of the Forty-Second Monarch",
         "Lugunica Royal Selection",
-        "Kingdom Succession"
+        "Kingdom Succession",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "蕾姆",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5315,7 +5659,8 @@
         "Karsten Faction",
         "Duchess Crusch's Camp",
         "Crusch Royal Selection Camp",
-        "Crusch Selection Camp"
+        "Crusch Selection Camp",
+        "库珥修"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5350,7 +5695,8 @@
         "Barielle Faction",
         "Royal Selection Camp of Priscilla",
         "Priscilla Selection Camp",
-        "Priscilla Royal Camp"
+        "Priscilla Royal Camp",
+        "普莉希拉"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5384,7 +5730,10 @@
         "Industrial Capital of Lugunica",
         "Five Great Cities",
         "Lugunica",
-        "Mathers Domain"
+        "Mathers Domain",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5419,7 +5768,8 @@
         "Hoshin Faction",
         "Anastasia Royal Selection Camp",
         "Anastasia Selection Camp",
-        "Merchant Camp"
+        "Merchant Camp",
+        "安娜塔西亚"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5455,7 +5805,9 @@
         "Emilia Selection Faction",
         "Emilia Political Camp",
         "Emilia Support Camp",
-        "Emilia Coalition"
+        "Emilia Coalition",
+        "爱蜜莉雅",
+        "莉雅"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5489,7 +5841,8 @@
         "Felt Candidate Camp",
         "Felt Candidate Faction",
         "Felt Royal Camp",
-        "Felt Royal Faction"
+        "Felt Royal Faction",
+        "菲鲁特"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5567,7 +5920,10 @@
         "Interim Royal Council",
         "Royal Administration Council",
         "Lugunica Council",
-        "Royal Governing Council"
+        "Royal Governing Council",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5604,7 +5960,10 @@
         "Royal Intelligence Bureau",
         "Royal Spy Organization",
         "Kingdom Intelligence Agency",
-        "Kingdom Intelligence Organization"
+        "Kingdom Intelligence Organization",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5640,7 +5999,10 @@
         "Dragon Church",
         "Holy Dragon Church",
         "Divine Dragon Congregation",
-        "Divine Dragon Temple"
+        "Divine Dragon Temple",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5675,7 +6037,12 @@
         "Stone Guardians",
         "Stone Custodians",
         "Royal Guardians of the Dragon History Stone",
-        "Dragon History Stone Protection Unit"
+        "Dragon History Stone Protection Unit",
+        "欧德",
+        "生命力",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5747,7 +6114,11 @@
         "Council of Priestella",
         "Priestella Administration",
         "Priestella Governing Body",
-        "Priestella Leadership Council"
+        "Priestella Leadership Council",
+        "欧德",
+        "生命力",
+        "普利斯提拉",
+        "水门都市"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5780,7 +6151,10 @@
         "City of Earth Dragons",
         "Earth Dragon City",
         "Dragon Industry City",
-        "Forest of the Elves"
+        "Forest of the Elves",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5826,7 +6200,10 @@
         "Border Defense",
         "National Defense Force",
         "Royal Army Deployment",
-        "Royal Army Officer"
+        "Royal Army Officer",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5859,7 +6236,10 @@
         "Royal Sword Saint",
         "Kingdom Sword Saint",
         "Lugunica's Sword Saint",
-        "Bearer of the Sword Saint Title"
+        "Bearer of the Sword Saint Title",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -5935,7 +6315,9 @@
         "Ruling Family",
         "Lordly House",
         "Noble Bloodline",
-        "Noble Household"
+        "Noble Household",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6009,7 +6391,9 @@
         "House of the Sword Saint",
         "Sword Saint House",
         "Sword Saint Lineage",
-        "Sword Saint Family"
+        "Sword Saint Family",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6046,7 +6430,9 @@
         "Mathers Margrave House",
         "House of Margrave Mathers",
         "Mathers Dynasty",
-        "Mathers Bloodline"
+        "Mathers Bloodline",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6083,7 +6469,9 @@
         "Miload Branch Family",
         "House Mathers Branch Family",
         "Miload Dynasty",
-        "Miload Noble Family"
+        "Miload Noble Family",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6185,7 +6573,10 @@
         "Lugunican Mining City",
         "City of Ganacks",
         "Mining Metropolis",
-        "Crystal City of Ganacks"
+        "Crystal City of Ganacks",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6219,7 +6610,10 @@
         "Hoffman Noble House",
         "Hoffman Noble Family",
         "Hoffman Dynasty",
-        "House Hoffman of Lugunica"
+        "House Hoffman of Lugunica",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6291,7 +6685,10 @@
         "Remendis Household",
         "Remendis Dynasty",
         "Remendis Bloodline",
-        "Remendis Warrior House"
+        "Remendis Warrior House",
+        "欧德",
+        "生命力",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6362,7 +6759,10 @@
         "Trias Noble Family",
         "Trias Household",
         "Fallen House Trias",
-        "House Trias of Lugunica"
+        "House Trias of Lugunica",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6398,7 +6798,13 @@
         "Kingdom Newspaper",
         "Royal Newspaper",
         "National Newspaper",
-        "Newspaper"
+        "Newspaper",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6475,7 +6881,8 @@
         "Demi-Human Resistance",
         "Demi-Human Confederation",
         "United Demi-Humans",
-        "Demi-Human United Forces"
+        "Demi-Human United Forces",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6531,7 +6938,11 @@
         "Pseudo Mana Core",
         "Synthetic Od",
         "Synthetic Mana Core",
-        "Artificial Magic Core"
+        "Artificial Magic Core",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6565,7 +6976,11 @@
         "Elior Woods",
         "Elior Woodland",
         "Great Woodland of Elior",
-        "Elven Forest of Elior"
+        "Elven Forest of Elior",
+        "欧德",
+        "生命力",
+        "冰结之森",
+        "艾利欧尔大森林"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6640,7 +7055,9 @@
         "Impaired Gate",
         "Incomplete Gate Function",
         "Defective Mana Gate",
-        "Gate Condition"
+        "Gate Condition",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6679,7 +7096,9 @@
         "Spirit Vessel",
         "Spiritual Medium",
         "Soul Receptacle",
-        "Manifestation Anchor"
+        "Manifestation Anchor",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6714,7 +7133,12 @@
         "Mana Toxicity",
         "Mana Overaccumulation",
         "Od Overload",
-        "Mana Accumulation Disorder"
+        "Mana Accumulation Disorder",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力",
+        "鬼族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6780,7 +7204,10 @@
         "Residual Witch's Scent",
         "Witch Residue",
         "Witch's Aroma",
-        "Witch Miasma"
+        "Witch Miasma",
+        "瘴气",
+        "魔女残香",
+        "残香"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6814,7 +7241,9 @@
         "Mana Absorption Constitution",
         "Mana Absorption Physique",
         "Mana Circulation Physique",
-        "Innate Mana Circulation Constitution"
+        "Innate Mana Circulation Constitution",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6859,7 +7288,9 @@
         "Invisible Magical Text",
         "Mana Letters",
         "Read with Mana",
-        "Magical Library"
+        "Magical Library",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6908,7 +7339,9 @@
         "Soul Possession",
         "Soul Migration",
         "Soul Restoration",
-        "Tampering with the Soul"
+        "Tampering with the Soul",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6943,7 +7376,9 @@
         "Spiritual Vessel",
         "Living Vessel",
         "Mortal Vessel",
-        "Bodily Vessel"
+        "Bodily Vessel",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -6976,7 +7411,10 @@
         "Arlam Hamlet",
         "Roswaal Village",
         "Manor Village",
-        "Village near Roswaal Manor"
+        "Village near Roswaal Manor",
+        "阿拉姆村",
+        "拉姆",
+        "罗兹瓦尔"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7013,7 +7451,11 @@
         "Spiritual Body",
         "Mana Organism",
         "Mana Lifeform",
-        "Mana-Based Lifeform"
+        "Mana-Based Lifeform",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7084,7 +7526,9 @@
         "Echidna's Book of Wisdom",
         "Prophetic Tome",
         "Book of Omniscience",
-        "Wisdom Grimoire"
+        "Wisdom Grimoire",
+        "艾姬多娜",
+        "强欲魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7114,7 +7558,9 @@
         "Echidna's Book of Wisdom",
         "Echidna's Wisdom Book",
         "Artificial Book of Wisdom",
-        "Replica Book of Wisdom"
+        "Replica Book of Wisdom",
+        "艾姬多娜",
+        "强欲魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7152,7 +7598,8 @@
         "Gospel Book",
         "Gospel Tome",
         "Witch Cult Prophecy",
-        "Witch Cult Scripture"
+        "Witch Cult Scripture",
+        "魔女教"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7200,7 +7647,10 @@
         "Failed the Trial",
         "Right to the Trial",
         "Qualified for the Trial",
-        "Tomb Challenge"
+        "Tomb Challenge",
+        "圣域",
+        "艾姬多娜",
+        "强欲魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7232,7 +7682,8 @@
         "Past Trial",
         "First Sanctuary Trial",
         "First Grave Trial",
-        "First Trial of the Tomb"
+        "First Trial of the Tomb",
+        "圣域"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7265,7 +7716,8 @@
         "Unimaginable Present Trial",
         "Second Sanctuary Trial",
         "Second Grave Trial",
-        "Second Trial of the Tomb"
+        "Second Trial of the Tomb",
+        "圣域"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7299,7 +7751,8 @@
         "Impending Disaster Trial",
         "Third Sanctuary Trial",
         "Third Grave Trial",
-        "Third Trial of the Tomb"
+        "Third Trial of the Tomb",
+        "圣域"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7331,7 +7784,9 @@
         "Sin Trial of Typhon",
         "Witch's Trial of Typhon",
         "Shatranj Trial",
-        "Temple of Typhon Trial"
+        "Temple of Typhon Trial",
+        "堤丰",
+        "傲慢魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7371,7 +7826,11 @@
         "Sanctuary Grounds",
         "Sanctuary Clearing",
         "Half Village",
-        "Village of the Sanctuary"
+        "Village of the Sanctuary",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "圣域"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7529,7 +7988,8 @@
         "Pinnacle of Swordsmanship",
         "Ultimate Sword",
         "Supreme Sword",
-        "Highest Swordsmanship"
+        "Highest Swordsmanship",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7569,7 +8029,13 @@
         "Sealed Satella",
         "Ended the Great Calamity",
         "Heroes Who Sealed Satella",
-        "Heroes of Legend"
+        "Heroes of Legend",
+        "大灾难",
+        "莎缇拉",
+        "嫉妒魔女",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7602,7 +8068,10 @@
         "Legendary Sword Saint",
         "Holy Sword Saint",
         "Bearer of the Dragon Sword",
-        "Dragon Sword Wielder"
+        "Dragon Sword Wielder",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7736,7 +8205,9 @@
         "Trial of Blood",
         "Warrior Initiation",
         "Initiation Ritual",
-        "Trial Ritual"
+        "Trial Ritual",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7769,7 +8240,14 @@
         "Augria Wasteland",
         "Eastern Sand Dunes",
         "Lugunican Sand Dunes",
-        "Witch Miasma Desert"
+        "Witch Miasma Desert",
+        "瘴气",
+        "魔女残香",
+        "残香",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "奥格利亚砂丘"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7809,7 +8287,8 @@
         "Four Prophetic Disasters",
         "Great Disaster",
         "Night Weeping",
-        "Collapse"
+        "Collapse",
+        "大灾厄"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7944,7 +8423,11 @@
         "Earth Loanwords",
         "Foreign Loanwords",
         "Otherworldly Vocabulary",
-        "Modern Loanwords"
+        "Modern Loanwords",
+        "欧德",
+        "生命力",
+        "菜月昴",
+        "昴"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -7980,7 +8463,8 @@
         "Horn-Broken Oni",
         "Horn-Broken Witchbeast",
         "Broken-Horn Witchbeast",
-        "Tamed Hornless Witchbeast"
+        "Tamed Hornless Witchbeast",
+        "鬼族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8012,7 +8496,8 @@
         "Kararagi Street Child",
         "Urban Scavenger",
         "Street Scavenger",
-        "Homeless Scavenger"
+        "Homeless Scavenger",
+        "卡拉拉基"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8046,7 +8531,9 @@
         "Vampire Legend",
         "Legendary Blood Drinker",
         "Blood-Drinking Monster",
-        "Immortal Vampire"
+        "Immortal Vampire",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8089,7 +8576,8 @@
         "Cannot Understand Human Feelings",
         "Cannot Understand the Human Mind",
         "Tramples People's Feelings",
-        "Inhuman Behavior"
+        "Inhuman Behavior",
+        "拉姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8119,7 +8607,8 @@
         "Demihuman",
         "Demihumans",
         "亜人",
-        "Ajin"
+        "Ajin",
+        "亚人"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8160,7 +8649,13 @@
         "Dragon Covenant",
         "Dragon's Priestess",
         "Dragon's Intermediary",
-        "Successor Dragon Maiden"
+        "Successor Dragon Maiden",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8194,7 +8689,10 @@
         "Ancient Watchtower",
         "Shaula's Watchtower",
         "Watchtower of the Sage",
-        "Evil Sealing Stone Shrine"
+        "Evil Sealing Stone Shrine",
+        "封魔石",
+        "普勒阿得斯监视塔",
+        "监视塔"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8296,7 +8794,10 @@
         "Kingdom Monthly Festival",
         "Monthly Anniversary Festival",
         "Monthly Foundation Festival",
-        "Moon Festival of Lugunica"
+        "Moon Festival of Lugunica",
+        "露格尼卡",
+        "亲龙王国",
+        "王都"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8397,7 +8898,9 @@
         "Green-Sun Season",
         "World Seasons",
         "Seasonal Period",
-        "Seasonal"
+        "Seasonal",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8471,7 +8974,11 @@
         "Sacred Dragon Ritual",
         "Royal Dragon Ritual",
         "Covenant Renewal Ritual",
-        "Dragon Pact Ritual"
+        "Dragon Pact Ritual",
+        "蕾姆",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8676,7 +9183,9 @@
         "Vollachian Nation",
         "Imperial Vollachia",
         "Vollachian Realm",
-        "Southern Empire"
+        "Southern Empire",
+        "佛拉基亚",
+        "佛拉基亚帝国"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8740,7 +9249,10 @@
         "Capital of the Vollachia Empire",
         "Imperial Metropolis of Vollachia",
         "Emperor's Capital",
-        "Imperial Seat of Vollachia"
+        "Imperial Seat of Vollachia",
+        "佛拉基亚",
+        "佛拉基亚帝国",
+        "卢普加纳"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8779,7 +9291,9 @@
         "City of Chaosflame",
         "City of Disorderly Harmony",
         "Lawless Imperial City",
-        "Crimson Lapis Castle"
+        "Crimson Lapis Castle",
+        "混沌火焰",
+        "蕾姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8853,7 +9367,8 @@
         "Kararagi Federation",
         "Kararagi Trade Nation",
         "Nation of City-States",
-        "Mercantile City-States"
+        "Mercantile City-States",
+        "卡拉拉基"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8885,7 +9400,10 @@
         "Northern Albis River",
         "Kararagi",
         "Gusteko",
-        "Northern Kararagi"
+        "Northern Kararagi",
+        "卡拉拉基",
+        "古斯提科",
+        "圣王国"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8952,7 +9470,9 @@
         "Wandering Forest of Cragrell",
         "Migrating Forest",
         "Mobile Forest",
-        "Living Forest"
+        "Living Forest",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -8996,7 +9516,9 @@
         "Gustekan Church",
         "Gusteko Religion",
         "Spirit-Worshipping Nation",
-        "Gustekan Society"
+        "Gustekan Society",
+        "古斯提科",
+        "圣王国"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9126,7 +9648,9 @@
         "Living in Inorandum",
         "Built on Hallowed Land",
         "Hallowed City",
-        "Snowiest Region of Gusteko"
+        "Snowiest Region of Gusteko",
+        "古斯提科",
+        "圣王国"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9192,7 +9716,14 @@
         "Source of Spirits",
         "Soul Filtering",
         "Soul Cleansing",
-        "World's Mana"
+        "World's Mana",
+        "欧德拉格纳",
+        "世界根源",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9234,7 +9765,8 @@
         "Kyū Rozuwāru-tei",
         "Shin Roswaal Manor",
         "新ロズワール邸",
-        "Shin Rozuwāru-tei"
+        "Shin Rozuwāru-tei",
+        "罗兹瓦尔"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9266,7 +9798,9 @@
         "Echidna's Castle of Dreams",
         "Dream Realm",
         "Realm of Dreams",
-        "World of Dreams"
+        "World of Dreams",
+        "艾姬多娜",
+        "强欲魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9311,7 +9845,9 @@
         "Attribute",
         "Magic",
         "Skill",
-        "Sword Art"
+        "Sword Art",
+        "加护",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9352,7 +9888,8 @@
         "Reality-Rewriting Authority",
         "World-Rewriting Ability",
         "Conceptual Authority",
-        "Authority-Type Ability"
+        "Authority-Type Ability",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9396,7 +9933,8 @@
         "Sin Authority Factor",
         "Sin Authority Factors",
         "Gene-Seed of a Witch",
-        "Witch-Factor Seed"
+        "Witch-Factor Seed",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9503,7 +10041,9 @@
         "Rejected by a Witch Factor",
         "Paid Compensation to Use an Authority",
         "Forcibly Inserted a Witch Factor",
-        "Witch Factor Rejected Its Host"
+        "Witch Factor Rejected Its Host",
+        "鬼族",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9576,7 +10116,8 @@
         "Half-Open by Birth",
         "Authority Without Carrying a Witch Factor",
         "Retained an Authority After Losing a Witch Factor",
-        "Soul Retaining an Authority"
+        "Soul Retaining an Authority",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9609,7 +10150,8 @@
         "Authority of the Sin of Sloth",
         "Sloth Witch Authority",
         "Sloth Sin Authority",
-        "Sloth Authority Power"
+        "Sloth Authority Power",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9642,7 +10184,8 @@
         "Authority of the Sin of Greed",
         "Greed Witch Authority",
         "Greed Sin Authority",
-        "Greed Authority Power"
+        "Greed Authority Power",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9682,7 +10225,10 @@
         "Lye Batenkaitos",
         "Roy Alphard",
         "Rui Arneb",
-        "Spica"
+        "Spica",
+        "达芙妮",
+        "暴食魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9719,7 +10265,10 @@
         "Witch Factor of Wrath",
         "Wrath Witch Factor",
         "Minerva",
-        "Sirius Romanée-Cont"
+        "Sirius Romanée-Cont",
+        "密涅瓦",
+        "愤怒魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9756,7 +10305,13 @@
         "Witch Factor of Lust",
         "Lust Witch Factor",
         "Carmilla",
-        "Capella Emerada Lugunica"
+        "Capella Emerada Lugunica",
+        "露格尼卡",
+        "亲龙王国",
+        "王都",
+        "卡蜜拉",
+        "色欲魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9793,7 +10348,12 @@
         "Witch Factor of Pride",
         "Pride Witch Factor",
         "Typhon",
-        "Stride Vollachia"
+        "Stride Vollachia",
+        "佛拉基亚",
+        "佛拉基亚帝国",
+        "堤丰",
+        "傲慢魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -9829,7 +10389,10 @@
         "Envy Authority Power",
         "Witch Factor of Envy",
         "Envy Witch Factor",
-        "Satella"
+        "Satella",
+        "莎缇拉",
+        "嫉妒魔女",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10010,7 +10573,10 @@
         "Slicing",
         "Sliced",
         "Slice",
-        "Cutting"
+        "Cutting",
+        "欧德",
+        "生命力",
+        "拉姆"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10045,7 +10611,8 @@
         "Vainglory Sin Authority",
         "Vainglory Authority Power",
         "Witch Factor of Vainglory",
-        "Vainglory Witch Factor"
+        "Vainglory Witch Factor",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10078,7 +10645,8 @@
         "Authority of the Sin of Melancholy",
         "Melancholy Witch Authority",
         "Melancholy Sin Authority",
-        "Melancholy Authority Power"
+        "Melancholy Authority Power",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10124,7 +10692,8 @@
         "Death Loop",
         "Matrix Checkpoint",
         "Victim Side",
-        "Aggressor Side"
+        "Aggressor Side",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10169,7 +10738,10 @@
         "Returned to a Save Point",
         "Reset After Death",
         "Time Rewound After Death",
-        "Respawned After Death"
+        "Respawned After Death",
+        "欧德",
+        "生命力",
+        "权能"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10215,7 +10787,12 @@
         "Graced by The Divine",
         "Blessed by The Divine",
         "Held by The Divine",
-        "Favor From The Divine"
+        "Favor From The Divine",
+        "欧德拉格纳",
+        "世界根源",
+        "欧德",
+        "生命力",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10254,7 +10831,8 @@
         "Persecuted for a Divine Protection",
         "Murdered for a Divine Protection",
         "Stolen Divine Protection",
-        "Coveted Divine Protection"
+        "Coveted Divine Protection",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10305,7 +10883,9 @@
         "Species Protection",
         "Racial Protection",
         "Divine Engraving",
-        "Blessing Engraving"
+        "Blessing Engraving",
+        "鬼族",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10352,7 +10932,8 @@
         "Burden Caused by a Divine Protection",
         "Physical Burden of a Divine Protection",
         "Mental Burden of a Divine Protection",
-        "Reducing the Burden of a Divine Protection"
+        "Reducing the Burden of a Divine Protection",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10408,7 +10989,10 @@
         "Protection Implantation",
         "Protection Extraction",
         "Protection Transplantation",
-        "Divine Protection Artifact"
+        "Divine Protection Artifact",
+        "欧德",
+        "生命力",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10448,7 +11032,10 @@
         "Successor to the Sword Saint",
         "Sword Saint Successor",
         "Sword Saint Inheritance",
-        "Sword God's Guidance"
+        "Sword God's Guidance",
+        "欧德",
+        "生命力",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10594,7 +11181,8 @@
         "Uses the Divine Protection of Wind Reading",
         "Read the Wind",
         "Reading the Wind",
-        "Saw Through the Wind"
+        "Saw Through the Wind",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10631,7 +11219,8 @@
         "Durability Engraving",
         "Equipment Engraved with a Divine Protection",
         "Armor Engraved with the Divine Protection of Durability",
-        "Blessed with Durability"
+        "Blessed with Durability",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10671,7 +11260,8 @@
         "No Wind Resistance",
         "Running Without Wind Resistance",
         "Carried by Wind Evasion",
-        "Wind Evasion User"
+        "Wind Evasion User",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10711,7 +11301,10 @@
         "Understands Animal Language",
         "Hears the Voices of Animals",
         "Communicates with Living Creatures",
-        "Beast Speech"
+        "Beast Speech",
+        "欧德",
+        "生命力",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10750,7 +11343,12 @@
         "Healing Was Nullified",
         "Reopened Old Wounds",
         "Death God's Curse",
-        "Wounds Reopened by the User"
+        "Wounds Reopened by the User",
+        "欧德",
+        "生命力",
+        "咒术",
+        "诅咒",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10789,7 +11387,8 @@
         "Earth Barrier",
         "Earth Armor",
         "Drew Power from the Ground",
-        "Ground-Empowered Divine Protection"
+        "Ground-Empowered Divine Protection",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10831,7 +11430,8 @@
         "Influences Witchbeasts",
         "Witchbeast Manipulation",
         "Witchbeast Control",
-        "One Demon Manipulation Divine Protection"
+        "One Demon Manipulation Divine Protection",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10873,7 +11473,8 @@
         "Trisection User",
         "Three-Way Burden Sharing",
         "Damage Sharing",
-        "Blocking a Death Blow"
+        "Blocking a Death Blow",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10916,7 +11517,11 @@
         "Judged an Item's Quality",
         "Evaluated an Earth Dragon",
         "Evaluated a Person's Ability",
-        "Appraised an Item"
+        "Appraised an Item",
+        "加护",
+        "神龙",
+        "地龙",
+        "龙族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -10949,7 +11554,8 @@
         "Kumogakure no Kago",
         "Concealing Cloud Blessing",
         "Ambushing Blessing",
-        "Concealment Divine Protection"
+        "Concealment Divine Protection",
+        "加护"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11013,7 +11619,11 @@
         "During the Great Calamity",
         "Ancient Legends",
         "Four Hundred Years",
-        "400 Years"
+        "400 Years",
+        "欧德",
+        "生命力",
+        "大灾难",
+        "鬼族"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11101,7 +11711,11 @@
         "Dona",
         "El",
         "Ul",
-        "Al"
+        "Al",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11510,7 +12124,12 @@
         "Three Heroes",
         "Alliance of the Three Heroes",
         "Sealed Beyond the Augria Sand Dunes",
-        "Greatest Disaster in Recorded History"
+        "Greatest Disaster in Recorded History",
+        "奥格利亚砂丘",
+        "大灾厄",
+        "大灾难",
+        "莎缇拉",
+        "嫉妒魔女"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11715,7 +12334,11 @@
         "Spell Reconstruction",
         "Spell Manipulation",
         "Magical Chain Reaction",
-        "Mana Decomposition"
+        "Mana Decomposition",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11771,7 +12394,10 @@
         "Meteor Catalyst",
         "Star Staff",
         "Body as a Catalyst",
-        "Environmental Catalyst"
+        "Environmental Catalyst",
+        "欧德",
+        "生命力",
+        "辉石"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11816,7 +12442,9 @@
         "Secret Magical Arts",
         "Forgotten Magic",
         "Preserved Forbidden Arts",
-        "Recreated Forbidden Magic"
+        "Recreated Forbidden Magic",
+        "咒术",
+        "诅咒"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11908,7 +12536,9 @@
         "Uses Atmospheric Mana",
         "Spirit-Assisted Magic",
         "Spirit Anchor",
-        "Quasi-Spirit"
+        "Quasi-Spirit",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -11956,7 +12586,9 @@
         "Casts Through Spirits",
         "Contracted with Spirits",
         "Commands Spirits",
-        "Uses Atmospheric Mana"
+        "Uses Atmospheric Mana",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -12002,7 +12634,11 @@
         "Strengthened Their Body with Mana",
         "Enhanced Their Body with Mana",
         "Martial Mana Control",
-        "Opened Their Gate"
+        "Opened Their Gate",
+        "玛那",
+        "魔力",
+        "欧德",
+        "生命力"
       ],
       "secondary_keys": [],
       "selective": true,
@@ -12057,7 +12693,9 @@
         "Gate Exhaustion",
         "Gate Training",
         "Born Without a Gate",
-        "Acquired a Gate"
+        "Acquired a Gate",
+        "玛那",
+        "魔力"
       ],
       "secondary_keys": [],
       "selective": true,
