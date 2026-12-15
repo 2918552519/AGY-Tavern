@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Sequence
 
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.6.0"
 GITHUB_REPO = "qq836629074/AGY-Tavern"
 LATEST_RELEASE_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 MAX_UPDATE_ZIP_BYTES = 80 * 1024 * 1024
@@ -103,6 +103,46 @@ def _http_headers(accept: str = "application/vnd.github+json") -> dict[str, str]
     }
 
 
+def is_android_runtime() -> bool:
+    """Detect whether Python is running inside Android (Chaquopy / Termux / AGY APK)."""
+    if os.environ.get("ANDROID_ROOT") or os.environ.get("ANDROID_ARGUMENT") or os.environ.get("CHAQUOPY_APP"):
+        return True
+    try:
+        import sys as _sys
+
+        return hasattr(_sys, "getandroidapilevel") or ("android" in str(_sys.platform).lower())
+    except Exception:
+        return False
+
+
+def _pick_release_apk_asset(release: dict[str, Any]) -> tuple[str, str, int]:
+    """Select the best .apk asset URL from a GitHub Release payload."""
+    assets = release.get("assets") or []
+    apk_assets: list[dict[str, Any]] = []
+    for item in assets:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "")
+        url = str(item.get("browser_download_url") or "")
+        if name.lower().endswith(".apk") and url:
+            apk_assets.append(item)
+    if not apk_assets:
+        return ("", "", 0)
+    apk_assets.sort(
+        key=lambda a: (
+            0 if "agy-tavern" in str(a.get("name", "")).lower() else 1,
+            0 if "android" in str(a.get("name", "")).lower() else 1,
+            len(str(a.get("name", ""))),
+        )
+    )
+    chosen = apk_assets[0]
+    return (
+        str(chosen.get("name") or "AGY-Tavern.apk"),
+        str(chosen.get("browser_download_url") or ""),
+        int(chosen.get("size") or 0),
+    )
+
+
 def _pick_release_zip_asset(release: dict[str, Any]) -> tuple[str, str, int]:
     """Select the best .zip asset URL from a GitHub Release payload."""
     assets = release.get("assets") or []
@@ -165,9 +205,11 @@ def check_for_updates(
     tag_name = str(payload.get("tag_name") or "").strip()
     latest_version = tag_name.lstrip("vV") if tag_name else current_version
     asset_name, download_url, asset_size = _pick_release_zip_asset(payload)
+    apk_name, apk_url, apk_size = _pick_release_apk_asset(payload)
     has_update = bool(tag_name) and is_newer_version(latest_version, current_version)
     return {
         "ok": True,
+        "is_android": is_android_runtime(),
         "current_version": current_version,
         "latest_version": latest_version,
         "tag_name": tag_name or f"v{current_version}",
@@ -182,6 +224,10 @@ def check_for_updates(
         "asset_name": asset_name,
         "download_url": download_url,
         "asset_size": asset_size,
+        "apk_asset_name": apk_name,
+        "apk_download_url": apk_url,
+        "apk_asset_size": apk_size,
+        "apk_mirror_urls": build_download_candidates(apk_url) if apk_url else [],
     }
 
 
@@ -408,6 +454,8 @@ def apply_hot_update(
     mirrors: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Apply lossless hot update while strictly preserving all user data & runtime."""
+    if is_android_runtime():
+        raise RuntimeError("Android 客户端内置代码为只读包，不支持 ZIP 文件热覆写，请直接下载最新固定签名版 APK 覆盖安装（100% 保留本地存档）。")
     root = Path(root).resolve()
 
     if prefer_git and not download_url:

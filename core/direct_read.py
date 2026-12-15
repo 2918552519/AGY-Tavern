@@ -1,0 +1,1291 @@
+"""AGY-Tavern v0.6.0 Direct-Read & Play-As-You-Distill Engine (pure Python stdlib).
+
+Provides:
+1. Zero-token chapter-boundary act slicing (`build_fast_act_slices`)
+2. Zero-token spoiler-free foreshadowing radar (`scan_foreshadowing_radar`)
+3. Act-level completed-grounding eviction (`evict_completed_act_grounding`)
+4. Act-close live consolidation into dynamic chronicle lore (`consolidate_cleared_act_to_lore`)
+5. Direct-read instant 4-piece world builder (`create_direct_read_world`)
+6. Long-session early floor dossier archiver (`archive_early_floors_to_dossier`)
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .models import normalize_character_card, safe_id_path, slugify
+
+_CN_SURNAME_CHARS = (
+    "赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜"
+    "戚谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳酆鲍史唐"
+    "费廉岑薛雷贺倪汤滕殷罗毕郝邬安常乐于时傅皮卞齐康伍余元卜顾孟平黄"
+    "和穆萧尹姚邵湛汪祁毛禹狄米贝明臧计伏成戴谈宋茅庞熊纪舒屈项祝董梁"
+    "杜阮蓝闵席季麻强贾路娄危江童颜郭梅盛林刁钟徐邱骆高夏蔡田樊胡凌霍"
+    "虞万支柯昝管卢莫经房裘缪干解应宗丁宣贲邓郁单杭洪包诸左石崔吉钮龚"
+    "程嵇邢滑裴陆荣翁荀羊於惠甄曲家封芮羿储靳汲邴糜松井段富巫乌焦巴弓"
+    "牧隗山谷车侯宓蓬全郗班仰秋仲伊宫宁仇栾暴甘钭厉戎祖武符刘景詹束龙"
+    "叶幸司韶郜黎蓟薄印宿白怀蒲邰从鄂索咸籍赖卓蔺屠蒙池乔阴郁胥能苍双"
+    "闻莘党翟谭贡劳逄姬申扶堵冉宰郦雍郤璩桑桂濮牛寿通边扈燕冀郏浦尚农"
+    "温别庄晏柴瞿阎充慕连茹习宦艾鱼容向古易慎戈廖庾终暨居衡步都耿满弘"
+    "匡国文寇广禄阙东欧殳沃利蔚越夔隆师巩厍聂晁勾敖融冷辛阚那简饶空曾"
+    "毋沙乜养鞠须丰巢关蒯相查后荆红游竺权逯盖益桓公司马欧阳夏侯诸葛慕容"
+)
+_CN_NAME_STOPWORDS = frozenset(
+    {
+        "一个", "这个", "那个", "什么", "怎么", "为什么", "不是", "没有", "已经", "自己",
+        "他们", "她们", "我们", "你们", "大家", "现在", "时候", "地方", "事情", "问题",
+        "世界", "时间", "知道", "觉得", "看着", "说道", "问道", "笑道", "听到", "看到",
+        "但是", "不过", "虽然", "因为", "所以", "如果", "虽然", "而且", "还是", "或者",
+        "突然", "立刻", "马上", "终于", "其实", "本来", "一直", "一定", "可能", "应该",
+        "今天", "明天", "昨天", "晚上", "上午", "下午", "清晨", "凌晨", "夜里", "刚刚",
+        "工作室", "办公室", "会议室", "休息室", "卫生间", "发布会", "电视台", "公司里",
+        "所有人", "很多人", "一个人", "两个人", "三个人", "每个人", "年轻人", "老头子",
+        "林总", "陈总", "王总", "张总", "李总", "刘总", "周总", "主任", "经理", "老师",
+    }
+)
+_CN_NAME_LEAD = r"的了着过和与跟同向对给把被让叫唤问见看望找遇回离开说笑道喊称名为是在有从由朝冲拉牵抱拍听懂想记起认得"
+_CN_NAME_TAIL_BAD = frozenset("的了呢吗吧啊哦嗯呀着过在地得和与及是就也都又还才把被让给向往从到于对为说问笑看听走来去上下前后左右大小多少里外中")
+_CN_NAME_RE = re.compile(
+    rf"(?:^|(?<![\u4e00-\u9fff])|(?<=[{_CN_NAME_LEAD}]))([{_CN_SURNAME_CHARS}][\u4e00-\u9fff]{{1,2}})(?=$|[^\u4e00-\u9fff]|[{_CN_NAME_LEAD}，。！？、：；“”‘’（）()…])"
+)
+_ACT_SOURCE_TAG_RE = re.compile(
+    r"<act_source_grounding\s+act=\"([^\"]+)\">[\s\S]*?</act_source_grounding>",
+    re.IGNORECASE,
+)
+_LEGACY_GROUNDING_BLOCK_RE = re.compile(
+    r"【当前幕原著参考素材（第\d+[～\-~]\d+章[^】]*）】[\s\S]*?(?=\n【|\n</turn_context>|$)"
+)
+_NOVEL_CHAPTER_INDEX_CACHE: dict[str, tuple[int, list[dict[str, Any]]]] = {}
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _save_character_file(store: Any, card: dict[str, Any]) -> None:
+    with store._store_lock():
+        store._write_json(safe_id_path(store.chars_dir, card["id"], ".json"), card)
+
+
+def _save_lorebook_file(store: Any, book: dict[str, Any]) -> None:
+    with store._store_lock():
+        store._write_json(safe_id_path(store.lore_dir, book["id"], ".json"), book)
+
+
+def _save_persona_file(store: Any, persona: dict[str, Any]) -> None:
+    with store._store_lock():
+        store._write_json(safe_id_path(store.personas_dir, persona["id"], ".json"), persona)
+
+
+def _load_novel_chapters(root: Path, novel_id: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Load novel manifest and ordered chapter texts from `data/novels/<novel_id>`."""
+    novels_dir = root / "data" / "novels"
+    try:
+        novel_dir = safe_id_path(novels_dir, novel_id, "")
+    except ValueError:
+        return None, []
+    manifest_path = novel_dir / "manifest.json"
+    if not manifest_path.is_file():
+        return None, []
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception:
+        return None, []
+
+    cache_key = f"{root.resolve()}::{novel_id}"
+    mtime_sig = int(manifest_path.stat().st_mtime_ns)
+    cached = _NOVEL_CHAPTER_INDEX_CACHE.get(cache_key)
+    if cached and cached[0] == mtime_sig:
+        return manifest, cached[1]
+
+    ch_dir = novel_dir / "chapters"
+    chapters: list[dict[str, Any]] = []
+    for item in manifest.get("chapters") or []:
+        idx = int(item.get("index") or 0)
+        if idx <= 0:
+            continue
+        fp = ch_dir / f"{idx:04d}.txt"
+        txt = ""
+        if fp.is_file():
+            try:
+                txt = fp.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                txt = ""
+        chapters.append(
+            {
+                "index": idx,
+                "title": str(item.get("title") or f"第{idx}章").strip(),
+                "chars": int(item.get("chars") or len(txt)),
+                "text": txt,
+            }
+        )
+    if len(_NOVEL_CHAPTER_INDEX_CACHE) >= 32:
+        _NOVEL_CHAPTER_INDEX_CACHE.clear()
+    _NOVEL_CHAPTER_INDEX_CACHE[cache_key] = (mtime_sig, chapters)
+    return manifest, chapters
+
+
+def build_fast_act_slices(
+    chapters: list[dict[str, Any]],
+    *,
+    target_chars: int = 12000,
+    max_chapters_per_act: int = 6,
+    max_acts: int = 40,
+) -> list[dict[str, Any]]:
+    """Pure-Python zero-token chapter-boundary act slicer for Direct-Read mode."""
+    target = max(4000, min(20000, int(target_chars or 12000)))
+    max_ch = max(1, min(15, int(max_chapters_per_act or 6)))
+    acts: list[dict[str, Any]] = []
+    if not chapters:
+        return acts
+
+    buf: list[dict[str, Any]] = []
+    buf_chars = 0
+
+    def _flush() -> None:
+        nonlocal buf, buf_chars
+        if not buf:
+            return
+        s_idx = int(buf[0]["index"])
+        e_idx = int(buf[-1]["index"])
+        act_id = f"ch{s_idx:02d}_{e_idx:02d}" if s_idx != e_idx else f"ch{s_idx:02d}"
+        first_title = re.sub(r"^第\s*[0-9零〇一二两三四五六七八九十百千]+\s*章[\s·:：\-—]*", "", buf[0]["title"]).strip()
+        ch_span = f"第{s_idx}-{e_idx}章" if s_idx != e_idx else f"第{s_idx}章"
+        title = f"{ch_span} · {first_title}" if first_title else f"{ch_span} · 剧情推进"
+        titles_preview = " / ".join(c["title"] for c in buf[:4])
+        opening_raw = str(buf[0].get("text") or "").strip()
+        opening_snip = opening_raw[:420].rstrip() + ("……" if len(opening_raw) > 420 else "")
+        acts.append(
+            {
+                "id": act_id,
+                "title": title,
+                "goal": f"沿着原著 {ch_span} 核心脉络自由演绎，允许合理蝴蝶效应并推进至本幕自然收束。",
+                "hints": f"覆盖章节：{titles_preview}（本幕合计约 {buf_chars} 字；新登场关键人物请顺手记入档案，换幕时自动沉淀活摘要）",
+                "location": "原著场景",
+                "time": ch_span,
+                "opening": opening_snip if not acts else "",
+                "status": "active" if not acts else "pending",
+            }
+        )
+        buf = []
+        buf_chars = 0
+
+    for ch in chapters:
+        c_len = int(ch.get("chars") or len(ch.get("text") or ""))
+        if buf and (buf_chars + c_len > target or len(buf) >= max_ch):
+            _flush()
+            if len(acts) >= max_acts:
+                break
+        buf.append(ch)
+        buf_chars += c_len
+    if buf and len(acts) < max_acts:
+        _flush()
+    return acts
+
+
+def scan_foreshadowing_radar(
+    root: Path,
+    novel_id: str,
+    start_ch: int,
+    end_ch: int,
+    *,
+    known_names: set[str] | None = None,
+    min_future_hits: int = 12,
+    min_future_chapters: int = 3,
+    max_alerts: int = 5,
+) -> list[dict[str, Any]]:
+    """Zero-token, spoiler-free foreshadowing radar.
+
+    Detects Chinese character names appearing in `start_ch..end_ch` (especially brief cameos)
+    that recur frequently in later unread chapters, warning the director not to treat them
+    as disposable one-off extras or kill them off casually.
+    """
+    _, chapters = _load_novel_chapters(root, novel_id)
+    if not chapters:
+        return []
+
+    cur_texts = [c["text"] for c in chapters if start_ch <= c["index"] <= end_ch]
+    future_chapters = [c for c in chapters if c["index"] > end_ch]
+    if not cur_texts or not future_chapters:
+        return []
+
+    cur_blob = "\n".join(cur_texts)
+    cur_counts: Counter[str] = Counter()
+    for m in _CN_NAME_RE.finditer(cur_blob):
+        cand = m.group(1)
+        if cand in _CN_NAME_STOPWORDS or cand[-1] in _CN_NAME_TAIL_BAD:
+            continue
+        cur_counts[cand] += 1
+
+    # Prioritize cameo / newly introduced names in current act (1..12 mentions) not already in core roster
+    skip = {str(x).strip() for x in (known_names or set()) if str(x).strip()}
+    candidates = [
+        (name, cnt)
+        for name, cnt in cur_counts.items()
+        if 1 <= cnt <= 14 and name not in skip
+    ]
+    if not candidates:
+        return []
+
+    alerts: list[dict[str, Any]] = []
+    for name, cur_cnt in candidates:
+        fut_hits = 0
+        fut_ch_cnt = 0
+        first_fut_ch = 0
+        for fc in future_chapters:
+            c_txt = fc["text"]
+            hits = c_txt.count(name)
+            if hits > 0:
+                fut_hits += hits
+                fut_ch_cnt += 1
+                if not first_fut_ch:
+                    first_fut_ch = int(fc["index"])
+        if fut_hits >= min_future_hits and fut_ch_cnt >= min_future_chapters:
+            alerts.append(
+                {
+                    "name": name,
+                    "current_hits": cur_cnt,
+                    "future_hits": fut_hits,
+                    "future_chapters": fut_ch_cnt,
+                    "next_return_ch": first_fut_ch,
+                }
+            )
+    alerts.sort(key=lambda x: (-x["future_hits"], x["current_hits"]))
+    return alerts[:max_alerts]
+
+
+def evict_completed_act_grounding(api_content: str, *, active_act_id: str) -> str:
+    """Strip completed acts' bulky original novel excerpts from historical messages while
+    keeping the active act's grounding 100% verbatim for Prefix Caching."""
+    raw = str(api_content or "")
+    if not raw:
+        return ""
+    active_key = str(active_act_id or "").strip()
+
+    # 1. Tagged blocks: `<act_source_grounding act="...">...</act_source_grounding>`
+    def _replace_tagged(m: re.Match[str]) -> str:
+        tag_act = str(m.group(1) or "").strip()
+        if active_key and tag_act == active_key:
+            return m.group(0)
+        return f"【已通关幕（{tag_act}）原著原文已自动卸载，请严格以本幕沉淀摘要、关键事实与回忆卷宗为准】"
+
+    if "<act_source_grounding" in raw:
+        return _ACT_SOURCE_TAG_RE.sub(_replace_tagged, raw)
+
+    # 2. Legacy untagged blocks: keep if this message belongs to the active act briefing
+    if "【当前幕原著参考素材（第" in raw:
+        if active_key and f"[ACT_BRIEFING:{active_key}:" in raw:
+            return raw
+        return _LEGACY_GROUNDING_BLOCK_RE.sub(
+            "【已通关幕原著原文已自动卸载，请严格以记忆摘要与关键事实为准】",
+            raw,
+        )
+    return raw
+
+
+def consolidate_cleared_act_to_lore(
+    store: Any,
+    session: dict[str, Any],
+    cleared_act: dict[str, Any],
+    *,
+    summary_update: str = "",
+    facts_added: list[str] | None = None,
+    discovered_npcs: list[str] | None = None,
+    floor: int = 0,
+) -> dict[str, Any] | None:
+    """Persist a completed act's lived butterfly-effect summary + facts into a session chronicle lorebook."""
+    if not isinstance(cleared_act, dict):
+        return None
+    act_id = str(cleared_act.get("id") or "").strip() or f"act_f{floor}"
+    act_title = str(cleared_act.get("title") or act_id).strip()
+    sess_id = str(session.get("id") or "session").strip()
+    book_id = f"chronicle_{slugify(sess_id)}"
+
+    try:
+        book = store.get_lorebook(book_id)
+    except Exception:
+        book = {
+            "id": book_id,
+            "name": f"📜 活存档回忆录 · {sess_id[:28]}",
+            "description": "换幕时自动沉淀的带玩家蝴蝶效应活摘要与卷宗，防长对话压缩忘细节。",
+            "entries": [],
+        }
+
+    entries = list(book.get("entries") or [])
+    # Build concise, high-density chronicle body
+    lines = [f"【已通关幕：{act_title}（截至 F{floor}）】"]
+    brief = str(summary_update or session.get("memory_summary") or "").strip()
+    if brief:
+        lines.append(f"- 实际演化摘要（含玩家蝴蝶效应）：{brief[:600]}")
+    clean_facts = [str(f).strip() for f in (facts_added or []) if str(f).strip()]
+    if clean_facts:
+        lines.append("- 本幕关键事实：" + "；".join(clean_facts[:8]))
+    clean_npcs = [str(n).strip() for n in (discovered_npcs or []) if str(n).strip()]
+    if clean_npcs:
+        lines.append("- 本幕新登场/变动人物：" + "、".join(clean_npcs[:10]))
+    body = "\n".join(lines)
+
+    # Trigger keys: act title chunks + newly discovered NPCs + location
+    keys: list[str] = []
+    for k in [act_title, str(cleared_act.get("location") or "").strip(), *clean_npcs]:
+        k = k.strip()
+        if len(k) >= 2 and k not in keys:
+            keys.append(k)
+    # Extract meaningful Chinese keywords from title
+    for tok in re.findall(r"[\u4e00-\u9fff]{2,8}", act_title):
+        if tok not in keys and not tok.startswith("第"):
+            keys.append(tok)
+    if not keys:
+        keys = [act_title or act_id]
+
+    comment = f"幕结活存档 · {act_title}"
+    existing = next((e for e in entries if e.get("_act_id") == act_id), None)
+    if existing:
+        existing["content"] = body
+        existing["keys"] = keys[:16]
+        existing["enabled"] = True
+        existing["updated_at"] = _now_iso()
+    else:
+        max_uid = max((int(e.get("uid") or 0) for e in entries), default=0)
+        entries.append(
+            {
+                "uid": max_uid + 1,
+                "comment": comment,
+                "keys": keys[:16],
+                "content": body,
+                "constant": False,
+                "enabled": True,
+                "order": 95,
+                "sticky": 2,
+                "_act_id": act_id,
+                "updated_at": _now_iso(),
+            }
+        )
+    book["entries"] = entries
+    _save_lorebook_file(store, book)
+
+    lb_ids = list(session.get("lorebook_ids") or [])
+    if book_id not in lb_ids:
+        lb_ids.append(book_id)
+        session["lorebook_ids"] = lb_ids
+    return {"lorebook_id": book_id, "entry_comment": comment, "keys": keys[:16]}
+
+
+def create_direct_read_world(
+    store: Any,
+    novel_id: str,
+    *,
+    target_chars_per_act: int = 12000,
+    player_role: str = "",
+    extra_note: str = "",
+    use_light_llm: bool = False,
+    profile_id: str | None = None,
+    build_agy_prompt: bool = False,
+) -> dict[str, Any]:
+    """Create a playable 4-piece AGY-Tavern world in Direct-Read mode:
+    - `use_light_llm=False`: 0-Token instant build in <1s using pure Python slicing & quote mining.
+    - `use_light_llm=True`: 10% ultra-light pre-distill (outline + anti-OOC core cast redlines only).
+    """
+    from .novel_distill import (
+        extract_character_dialogue_quotes,
+        extract_json_object,
+        format_mes_example_blocks,
+    )
+
+    manifest, chapters = _load_novel_chapters(store.root, novel_id)
+    if not manifest or not chapters:
+        raise ValueError(f"未找到小说或章节内容：{novel_id}")
+
+    title = str(manifest.get("title") or novel_id).strip()
+    base_slug = slugify(f"{novel_id}_dr")
+    acts = build_fast_act_slices(chapters, target_chars=target_chars_per_act)
+    if not acts:
+        raise ValueError("小说章节为空，无法生成极速直读分幕")
+
+    # Mine top recurring character names across the whole novel (zero token)
+    name_counts: Counter[str] = Counter()
+    for ch in chapters[:120]:
+        for m in _CN_NAME_RE.finditer(ch["text"]):
+            cand = m.group(1)
+            if cand not in _CN_NAME_STOPWORDS and cand[-1] not in _CN_NAME_TAIL_BAD:
+                name_counts[cand] += 1
+    top_names = [n for n, c in name_counts.most_common(12) if c >= 5]
+
+    world_rules = (
+        f"本世界线采用 AGY-Tavern【⚡ 极速直读模式（边跑边蒸）】驱动《{title}》全书 {len(chapters)} 章。"
+        "进入每一幕时引擎会自动注入当前幕原著完整原文以还原语感与事件节拍；"
+        "请允许玩家制造合理蝴蝶效应，切勿用死剧本强行掰回；"
+        "遇到新登场的重要 NPC 请及时记入图鉴档案，通关换幕时自动沉淀活摘要与关键事实。"
+    )
+    core_cast_notes = (
+        "全书高频核心人物（防 OOC 焦点）：" + "、".join(top_names[:10])
+        if top_names
+        else "请忠实还原当前幕原著中登场人物的性格底色与说话语感。"
+    )
+    first_opening = acts[0].get("opening") or f"《{title}》的故事缓缓拉开帷幕……"
+    initial_choices = [
+        "A. 顺着原著开局节拍切入现场，先观察周围局势与关键人物",
+        "B. 主动出击打破常规，先试探眼前最有悬念的线索或角色",
+        "C. 放慢节奏细细感受当下氛围，自由规划你的第一步行动",
+    ]
+    persona_name = top_names[0] if top_names else f"《{title}》主角"
+    persona_desc = (
+        player_role.strip()
+        or f"《{title}》世界线核心主角，身处原著开篇局势之中，允许按玩家意志自由推进命运与改写关键节点。"
+    )
+    preset_name = f"《{title}》· 原著语感文风"
+    preset_sys = (
+        f"你是《{title}》极速直读世界线的剧场导演与叙事者。"
+        "每一幕都会附带对应原著完整原文作为语感与事件锚点；"
+        "请深度贴合原著的叙事节奏、人物说话口癖、氛围质感与世界观逻辑，同时完全尊重玩家的选择与蝴蝶效应。"
+    )
+    preset_style = (
+        "1. 紧贴当前幕注入的原著原文语感与镜头调度，自然还原人物微动作、语气停顿与生活气息，杜绝翻译腔与套路化网文水词。\n"
+        "2. 对话自然克制有活人感，重点角色严格守住性格底色与后期伏笔红线，不把后期重戏人物当一次性路人草率打发。\n"
+        "3. 充分接住玩家引发的蝴蝶效应，不拿死剧本强行掰回；推进至本幕自然收束节点时触发换幕并沉淀活摘要。"
+    )
+    llm_used = False
+    book_anchor = ""
+
+    if use_light_llm:
+        from .llm_api import LLMApiManager, stream_llm_completion
+
+        api_mgr = LLMApiManager(store)
+        try:
+            profile = api_mgr.get_active_profile(profile_id or None)
+        except Exception:
+            profile = None
+        if profile:
+            toc_lines = [f"{c['index']}. {c['title']} ({c['chars']}字)" for c in chapters[:80]]
+            sample_head = "\n\n".join(
+                f"=== {c['title']} ===\n{c['text'][:1800]}" for c in chapters[:2]
+            )
+            sys_p = (
+                "你是 AGY-Tavern 极速直读总纲师。只需输出一份极薄的防 OOC 总纲、专属主角人设与原著文风 JSON（不写逐章细纲，不写路人卡）。"
+                "JSON 字符串内严禁出现未转义英文双引号 \"，台词请用中文引号 “”。"
+            )
+            usr_p = (
+                f"小说：《{title}》（共 {len(chapters)} 章）\n"
+                f"主角定位：{player_role or '按原著自然主角身份'}\n"
+                f"额外要求：{extra_note or '无'}\n"
+                f"全书高频人名参考：{', '.join(top_names[:12]) or '无'}\n"
+                f"前80章目录：\n" + "\n".join(toc_lines) + "\n\n"
+                f"开篇样张：\n{sample_head[:3600]}\n\n"
+                "请只返回如下精简 JSON：\n"
+                '{"book_anchor": "<=450字全书总基调+主角初始人设+世界观底线（后续每幕微蒸馏的统一锚点）", '
+                '"world_rules": "300-600字世界观铁律与核心基调", '
+                '"core_cast_redlines": [{"name": "核心角色名", "keys": ["角色名"], "redline": "性格底色、真实身份与长线伏笔红线"}], '
+                '"protagonist": {"name": "主角名", "description": "80-180字主角身份、性格与初始处境"}, '
+                '"writing_style": {"name": "原著专属文风名", "system_instructions": "100-220字导演定位与原著基调", "style_guidelines": "3条贴合原著的文笔/对白/节奏规范"}, '
+                '"opening": "200-400字沉浸式开场白", '
+                '"initial_choices": ["A. ...", "B. ...", "C. ..."]}'
+            )
+            try:
+                run_profile = dict(profile)
+                run_profile["max_tokens"] = 2600
+                run_profile["temperature"] = 0.4
+                raw_resp = "".join(
+                    stream_llm_completion(
+                        run_profile,
+                        sys_p,
+                        [{"role": "user", "content": usr_p}],
+                    )
+                )
+                parsed = extract_json_object(raw_resp)
+                if parsed.get("book_anchor"):
+                    book_anchor = str(parsed["book_anchor"]).strip()[:500]
+                if parsed.get("world_rules"):
+                    world_rules = str(parsed["world_rules"]).strip()
+                if parsed.get("opening"):
+                    first_opening = str(parsed["opening"]).strip()
+                    acts[0]["opening"] = first_opening
+                if isinstance(parsed.get("initial_choices"), list) and parsed["initial_choices"]:
+                    initial_choices = [str(c).strip() for c in parsed["initial_choices"] if str(c).strip()][:4]
+                redlines = parsed.get("core_cast_redlines")
+                if isinstance(redlines, list) and redlines:
+                    core_cast_notes = "\n".join(
+                        f"- {r.get('name', '')}：{r.get('redline', '')}"
+                        for r in redlines[:10]
+                        if isinstance(r, dict) and r.get("name")
+                    )
+                prot = parsed.get("protagonist")
+                if isinstance(prot, dict):
+                    if str(prot.get("name") or "").strip():
+                        persona_name = str(prot["name"]).strip()
+                    if str(prot.get("description") or "").strip():
+                        persona_desc = str(prot["description"]).strip()
+                wstyle = parsed.get("writing_style")
+                if isinstance(wstyle, dict):
+                    if str(wstyle.get("name") or "").strip():
+                        preset_name = str(wstyle["name"]).strip()
+                    if str(wstyle.get("system_instructions") or "").strip():
+                        preset_sys = str(wstyle["system_instructions"]).strip()
+                    if str(wstyle.get("style_guidelines") or "").strip():
+                        preset_style = str(wstyle["style_guidelines"]).strip()
+                llm_used = True
+            except Exception:
+                # Gracefully fall back to pure zero-token build if light LLM fails
+                llm_used = False
+
+    if not book_anchor:
+        anchor_parts = [
+            f"《{title}》全书总基调与防OOC锚点（共{len(chapters)}章）。",
+            f"主角初始定位：{player_role.strip() or '按原著自然主角身份切入'}。",
+        ]
+        if extra_note.strip():
+            anchor_parts.append(f"玩家额外约定：{extra_note.strip()[:120]}。")
+        anchor_parts.append(f"世界观底线：{world_rules[:180]}")
+        if top_names:
+            anchor_parts.append(f"核心人物焦点：{'、'.join(top_names[:8])}。")
+        book_anchor = "\n".join(anchor_parts)[:500]
+
+    # Zero-token original novel dialogue quote extraction for mes_example
+    mes_blocks: list[str] = []
+    if top_names:
+        ch_texts = [c["text"] for c in chapters[: min(20, len(chapters))]]
+        quotes = extract_character_dialogue_quotes(ch_texts, top_names[0], [top_names[0]], max_quotes=5)
+        if quotes:
+            mes_blocks.append(format_mes_example_blocks(quotes))
+
+    char_id = f"{base_slug}_director"
+    lore_id = f"{base_slug}_lore"
+    scen_id = f"{base_slug}_main"
+    persona_id = f"{base_slug}_protagonist"
+    preset_id = f"{base_slug}_style"
+
+    lore_entries: list[dict[str, Any]] = [
+        {
+            "uid": 1,
+            "comment": f"《{title}》极速直读世界观与防 OOC 总纲（常驻）",
+            "keys": [title],
+            "content": world_rules + "\n\n" + core_cast_notes,
+            "constant": True,
+            "enabled": True,
+            "order": 100,
+        }
+    ]
+    lorebook = {
+        "id": lore_id,
+        "name": f"⚡ 《{title}》极速直读总纲",
+        "description": f"AGY-Tavern 极速直读模式自动生成（覆盖全书 {len(chapters)} 章，共 {len(acts)} 幕）",
+        "entries": lore_entries,
+    }
+    store.save_lorebook(lorebook) if hasattr(store, "save_lorebook") else _save_lorebook_file(store, lorebook)
+
+    saved_preset = store.save_preset(
+        {
+            "id": preset_id,
+            "name": preset_name,
+            "system_instructions": preset_sys,
+            "style_guidelines": preset_style,
+        }
+    )
+    preset_id = saved_preset["id"]
+
+    persona_obj = {
+        "id": persona_id,
+        "name": persona_name,
+        "world": title,
+        "description": persona_desc,
+        "default_lorebooks": [lore_id],
+        "default_preset": preset_id,
+        "tags": ["极速直读", title],
+    }
+    _save_persona_file(store, persona_obj)
+
+    char_card = normalize_character_card(
+        {
+            "name": f"《{title}》· 极速直读导演",
+            "description": world_rules,
+            "personality": core_cast_notes,
+            "scenario": f"《{title}》全书极速直读世界线（边跑边蒸，支持自由蝴蝶效应）",
+            "first_mes": first_opening,
+            "alternate_greetings": [],
+            "mes_example": "\n".join(mes_blocks),
+            "system_prompt": "",
+            "tags": ["极速直读", "边跑边蒸", title],
+            "initial_choices": initial_choices,
+        },
+        card_id=char_id,
+    )
+    _save_character_file(store, char_card)
+
+    scenario = {
+        "id": scen_id,
+        "name": f"⚡ 《{title}》极速直读（{len(acts)}幕）",
+        "world": title,
+        "description": f"极速直读模式：纯 Python 全书整章切幕（共 {len(chapters)} 章 → {len(acts)} 幕），进幕自动直喂原著原文、换幕自动卸载并实时沉淀活摘要，零剧透伏笔雷达全程护航。",
+        "source_novel_id": novel_id,
+        "direct_read_mode": True,
+        "book_anchor": book_anchor,
+        "recommended_char": char_id,
+        "recommended_persona": persona_id,
+        "recommended_preset": preset_id,
+        "recommended_lorebooks": [lore_id],
+        "opening": first_opening,
+        "initial_choices": initial_choices,
+        "acts": acts,
+    }
+    store.save_scenario(scenario)
+
+    result: dict[str, Any] = {
+        "novel_id": novel_id,
+        "title": title,
+        "mode": "agy_light" if (build_agy_prompt and not llm_used) else ("light_llm" if llm_used else "zero_token"),
+        "chapters_count": len(chapters),
+        "acts_count": len(acts),
+        "top_names": top_names[:10],
+        "character_id": char_id,
+        "lorebook_id": lore_id,
+        "scenario_id": scen_id,
+        "persona_id": persona_id,
+        "preset_id": preset_id,
+        "book_anchor": book_anchor,
+    }
+
+    if build_agy_prompt:
+        drafts_dir = store.data_dir / "drafts"
+        drafts_dir.mkdir(parents=True, exist_ok=True)
+        brief_path = drafts_dir / f"dr_light_{base_slug}.md"
+        toc_text = "\n".join(f"- 第{c['index']}章：{c['title']}（{c['chars']}字）" for c in chapters[:120])
+        sample_head = "\n\n".join(f"### {c['title']}\n{c['text'][:2200]}" for c in chapters[:2])
+        brief_md = (
+            f"# 《{title}》10% 超轻预蒸参考素材（共 {len(chapters)} 章 · 已自动切为 {len(acts)} 幕）\n\n"
+            f"- 主角定位：{player_role or '按原著自然主角身份'}\n"
+            f"- 额外偏好：{extra_note or '无'}\n"
+            f"- 全书高频人名候选：{', '.join(top_names[:14]) or '无'}\n"
+            f"- 目标角色卡：`data/characters/{char_id}.json`\n"
+            f"- 目标总纲世界书：`data/lorebooks/{lore_id}.json`\n"
+            f"- 目标极速直读剧本：`data/scenarios/{scen_id}.json`\n"
+            f"- 目标主角人设卡：`data/personas/{persona_id}.json`\n"
+            f"- 目标专属文风预设：`data/presets/{preset_id}.json`\n\n"
+            f"## 章节目录（前 120 章）\n{toc_text}\n\n"
+            f"## 开篇原著样张\n{sample_head}\n"
+        )
+        brief_path.write_text(brief_md, encoding="utf-8")
+        result["brief_path"] = str(brief_path)
+        result["agy_prompt"] = (
+            f"请帮我为《{title}》完成【AGY-Tavern 10% 超轻预蒸（极速直读五件套精修）】！\n"
+            f"全书 {len(chapters)} 章已由引擎自动切好 {len(acts)} 幕并建好完整五件套骨架：\n"
+            f"- 精简目录与开篇样张已保存在：`{brief_path}`\n"
+            f"- 请阅读该素材（无需逐章精蒸细纲，也无需给路人建卡），直接精修写入以下五个文件：\n"
+            f"  1. `data/lorebooks/{lore_id}.json`：补全常驻世界观铁律总纲 + 核心主要角色的「性格底色与长线伏笔红线」词条；\n"
+            f"  2. `data/personas/{persona_id}.json`：按原著精修主角 `name` 与 `description`（身份、性格、初始处境）；\n"
+            f"  3. `data/presets/{preset_id}.json`：提炼贴合《{title}》原著文笔的 `name`、`system_instructions` 与 `style_guidelines`；\n"
+            f"  4. `data/characters/{char_id}.json`：润色 `description`、`personality` 与 250~400 字沉浸式 `first_mes` 及 3 个风格各异的 `initial_choices`；\n"
+            f"  5. `data/scenarios/{scen_id}.json`：同步更新首幕 `opening`、`initial_choices`，若目录中有更合理的事件边界也可微调各幕起止章 `id`/`title`（保留 `direct_read_mode: true`、`source_novel_id`、`recommended_persona`、`recommended_preset`）。"
+        )
+    return result
+
+
+def archive_early_floors_to_dossier(
+    store: Any,
+    session_id: str | None = None,
+    *,
+    keep_recent: int = 40,
+    dossier_title: str = "",
+) -> dict[str, Any]:
+    """Archive early floors of a long session into a compact Chronicle Dossier lorebook entry
+    and mark those nodes with `archived_dossier_id` so the UI can collapse them without deleting any data."""
+    with store._store_lock():
+        sid = store.resolve_session_id(session_id=session_id)
+        if not sid:
+            raise ValueError("当前没有激活的会话")
+        session = store.get_session(sid)
+        if not session:
+            raise ValueError("当前没有激活的会话")
+        nodes = session.get("nodes") or {}
+        ab = session.get("active_branch") or "main"
+        head_id = (session.get("branches") or {}).get(ab)
+        if not head_id or head_id not in nodes:
+            raise ValueError("会话分支为空，无法归档")
+
+        # Walk active branch chain from root to head
+        chain: list[dict[str, Any]] = []
+        cur = head_id
+        seen: set[str] = set()
+        while cur and cur in nodes and cur not in seen:
+            seen.add(cur)
+            chain.append(nodes[cur])
+            cur = nodes[cur].get("parent")
+        chain.reverse()
+
+        keep_n = max(6, int(keep_recent or 40))
+        if len(chain) <= keep_n + 2:
+            raise ValueError(f"当前分支共 {len(chain)} 楼，保留最近 {keep_n} 楼后暂无需要归档的早期楼层")
+
+        candidates = [n for n in chain[:-keep_n] if not n.get("archived_dossier_id") and int(n.get("floor") or 0) > 0]
+        if not candidates:
+            raise ValueError("可归档的早期楼层均已归档进卷宗啦")
+
+        f_start = int(candidates[0].get("floor") or 1)
+        f_end = int(candidates[-1].get("floor") or f_start)
+        dossier_id = f"dossier_f{f_start}_f{f_end}"
+        label = dossier_title.strip() or f"剧情卷宗 F{f_start}～F{f_end}"
+
+        # Build compact structured digest from titles, user actions & assistant lead sentences
+        digest_lines = [f"【{label}（共归档 {len(candidates)} 楼）】"]
+        key_pool: Counter[str] = Counter()
+        for n in candidates:
+            fl = int(n.get("floor") or 0)
+            role = n.get("role")
+            swipes = n.get("swipes") or []
+            act = int(n.get("active_swipe") or 0)
+            txt = str(swipes[act] if 0 <= act < len(swipes) else "").strip()
+            ntitle = str(n.get("title") or "").strip()
+            if role == "user":
+                snip = txt.replace("\n", " ")[:90]
+                if snip:
+                    digest_lines.append(f"- F{fl} [玩家] {snip}")
+            else:
+                lead = ntitle or txt.replace("\n", " ")[:110]
+                if lead:
+                    digest_lines.append(f"- F{fl} [剧情] {lead}")
+                for m in _CN_NAME_RE.finditer(txt[:400]):
+                    cand = m.group(1)
+                    if cand not in _CN_NAME_STOPWORDS and cand[-1] not in _CN_NAME_TAIL_BAD:
+                        key_pool[cand] += 1
+
+        # Cap dossier entry size nicely (~3,500 chars)
+        body = "\n".join(digest_lines)
+        if len(body) > 3600:
+            step = max(1, len(digest_lines) // 36)
+            sampled = [digest_lines[0]] + digest_lines[1::step]
+            body = "\n".join(sampled)[:3600] + "\n……（原楼层完整保留于存档，可随时展开查看）"
+
+        keys = [label, f"F{f_start}-F{f_end}"] + [k for k, _ in key_pool.most_common(10)]
+        sess_id = str(session.get("id") or "session")
+        book_id = f"chronicle_{slugify(sess_id)}"
+        try:
+            book = store.get_lorebook(book_id)
+        except Exception:
+            book = {
+                "id": book_id,
+                "name": f"📜 活存档回忆录 · {sess_id[:28]}",
+                "description": "换幕自动沉淀的活摘要与早期楼层卷宗归档。",
+                "entries": [],
+            }
+        entries = list(book.get("entries") or [])
+        max_uid = max((int(e.get("uid") or 0) for e in entries), default=0)
+        entries.append(
+            {
+                "uid": max_uid + 1,
+                "comment": f"📚 {label}",
+                "keys": keys[:14],
+                "content": body,
+                "constant": False,
+                "enabled": True,
+                "order": 90,
+                "sticky": 1,
+                "_dossier_id": dossier_id,
+                "updated_at": _now_iso(),
+            }
+        )
+        book["entries"] = entries
+        store._write_json(safe_id_path(store.lore_dir, book["id"], ".json"), book)
+
+        for n in candidates:
+            n["archived_dossier_id"] = dossier_id
+            n["archived_dossier_label"] = label
+
+        lb_ids = list(session.get("lorebook_ids") or [])
+        if book_id not in lb_ids:
+            lb_ids.append(book_id)
+            session["lorebook_ids"] = lb_ids
+
+        dossiers = list(session.get("archived_dossiers") or [])
+        dossiers.append(
+            {
+                "id": dossier_id,
+                "label": label,
+                "floor_start": f_start,
+                "floor_end": f_end,
+                "count": len(candidates),
+                "lorebook_id": book_id,
+                "created_at": _now_iso(),
+            }
+        )
+        session["archived_dossiers"] = dossiers
+        store.save_session(session)
+
+        return {
+            "dossier_id": dossier_id,
+            "label": label,
+            "floor_start": f_start,
+            "floor_end": f_end,
+            "archived_count": len(candidates),
+            "kept_recent": keep_n,
+            "lorebook_id": book_id,
+        }
+
+def _build_default_book_anchor(scenario: dict[str, Any], session: dict[str, Any]) -> str:
+    existing = str(scenario.get("book_anchor") or "").strip()
+    if existing:
+        return existing[:500]
+    world = str(scenario.get("world") or scenario.get("name") or "未命名世界").strip()
+    desc = str(scenario.get("description") or "").strip()
+    pp = session.get("player_profile") if isinstance(session.get("player_profile"), dict) else {}
+    p_name = str(pp.get("name") or "").strip()
+    p_bio = str(pp.get("bio") or pp.get("identity") or "").strip()
+    parts = [f"《{world}》全书总基调与世界观锚点。"]
+    if p_name or p_bio:
+        parts.append(f"主角初始人设：{p_name} {p_bio[:120]}".strip())
+    if desc:
+        parts.append(f"世界观底线：{desc[:260]}")
+    return "\n".join(parts)[:500]
+
+
+def _collect_butterfly_effects(session: dict[str, Any]) -> str:
+    """Summarize established player facts, character status/relationship changes, and summary."""
+    lines: list[str] = []
+    mem = session.get("memory") if isinstance(session.get("memory"), dict) else {}
+    summary = str(mem.get("summary") or "").strip()
+    if summary:
+        lines.append(f"- 剧情摘要：{summary[:500]}")
+    facts = [str(f).strip() for f in (mem.get("facts") or []) if str(f).strip()]
+    if facts:
+        lines.append("- 已发生关键事实（必须严格遵守）：")
+        for f in facts[-20:]:
+            lines.append(f"  * {f}")
+    entities = session.get("entities") if isinstance(session.get("entities"), dict) else {}
+    rel_lines: list[str] = []
+    for ent in list(entities.values())[:24]:
+        if not isinstance(ent, dict):
+            continue
+        name = str(ent.get("name") or "").strip()
+        if not name:
+            continue
+        status = str(ent.get("status") or "").strip()
+        rel = str(ent.get("relationship") or ent.get("attitude") or "").strip()
+        aff = ent.get("affection")
+        bits = [b for b in (status, rel, f"好感{aff}" if aff not in (None, "") else "") if b]
+        if bits:
+            rel_lines.append(f"{name}（{' / '.join(bits)}）")
+    if rel_lines:
+        lines.append("- 当前已登场角色状态/关系：" + "；".join(rel_lines[:15]))
+    return "\n".join(lines) if lines else "暂无显著蝴蝶效应（按原著初始世界线正常推进）。"
+
+
+def _parse_micro_distill_json(raw_text: str) -> dict[str, Any]:
+    """Parse structured JSON using core.novel_distill._loads_tolerant_json."""
+    from .novel_distill import _loads_tolerant_json
+
+    cleaned = str(raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```\s*$", "", cleaned)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    candidate = cleaned[start : end + 1] if (start >= 0 and end > start) else cleaned
+    parsed = _loads_tolerant_json(candidate)
+    if not isinstance(parsed, dict):
+        raise ValueError("微蒸馏返回内容不是合法 JSON 对象")
+    return parsed
+
+
+def _upsert_lorebook_ops(
+    store: Any,
+    session: dict[str, Any],
+    scenario: dict[str, Any],
+    lore_ops: list[dict[str, Any]],
+    *,
+    act_title: str,
+) -> dict[str, Any]:
+    """Upsert keyword-triggered lore entries into the scenario's dedicated lorebook (never constant)."""
+    if not lore_ops:
+        return {"lorebook_id": "", "added": 0, "updated": 0}
+
+    book_id = ""
+    rec_lbs = scenario.get("recommended_lorebooks") or []
+    if isinstance(rec_lbs, list) and rec_lbs:
+        book_id = str(rec_lbs[0]).strip()
+    if not book_id:
+        for lid in (session.get("lorebook_ids") or []):
+            lid_s = str(lid).strip()
+            if lid_s and not lid_s.startswith("chronicle_"):
+                book_id = lid_s
+                break
+    if not book_id:
+        sc_id = str(scenario.get("id") or session.get("id") or "direct_read")
+        book_id = slugify(f"{sc_id}_lore")
+
+    book: dict[str, Any] | None = None
+    try:
+        book = store.get_lorebook(book_id)
+    except Exception:
+        book = None
+    if not isinstance(book, dict):
+        world_name = str(scenario.get("world") or scenario.get("name") or "极速直读").strip()
+        book = {
+            "id": book_id,
+            "name": f"⚡ 《{world_name}》极速直读世界书",
+            "description": "AGY-Tavern 边玩边蒸单幕微蒸馏自动沉淀世界书（关键词触发，保障高缓存命中率）",
+            "entries": [],
+        }
+
+    entries = list(book.get("entries") or [])
+    max_uid = max([int(e.get("uid") or 0) for e in entries if isinstance(e, dict)] or [0])
+    cat_order = {"rule": 95, "faction": 85, "char": 80, "item": 75}
+    added = 0
+    updated = 0
+
+    for item in lore_ops:
+        if not isinstance(item, dict):
+            continue
+        op = str(item.get("op") or "add").strip().lower()
+        comment = str(item.get("comment") or "").strip()
+        content = str(item.get("content") or "").strip()
+        cat = str(item.get("category") or "char").strip().lower()
+        raw_keys = item.get("keys")
+        if isinstance(raw_keys, str):
+            keys = [k.strip() for k in re.split(r"[,，、;；\n]+", raw_keys) if k.strip()]
+        elif isinstance(raw_keys, list):
+            keys = [str(k).strip() for k in raw_keys if str(k).strip()]
+        else:
+            keys = []
+        if not comment and keys:
+            comment = keys[0]
+        if not comment or not content:
+            continue
+        if not keys:
+            keys = [comment]
+        keys = list(dict.fromkeys(keys))[:12]
+        primary_key = keys[0].lower()
+        comment_low = comment.lower()
+
+        # Match existing non-constant entry by comment or primary key
+        match_idx = -1
+        for idx, e in enumerate(entries):
+            if not isinstance(e, dict):
+                continue
+            ec = str(e.get("comment") or "").strip().lower()
+            ek = [str(k).strip().lower() for k in (e.get("keys") or []) if str(k).strip()]
+            if ec == comment_low or (primary_key and ek and ek[0] == primary_key):
+                match_idx = idx
+                break
+
+        if match_idx >= 0:
+            # Update in-place (prevents duplicate fighting entries even if model emitted op="add")
+            target = dict(entries[match_idx])
+            old_keys = [str(k).strip() for k in (target.get("keys") or []) if str(k).strip()]
+            merged_keys = list(dict.fromkeys(old_keys + keys))[:16]
+            old_content = str(target.get("content") or "").strip()
+            if content not in old_content:
+                if op == "update" and len(content) >= len(old_content) * 0.6:
+                    target["content"] = content
+                else:
+                    target["content"] = f"{old_content}\n[{act_title}更新] {content}" if old_content else content
+            target["keys"] = merged_keys
+            target["enabled"] = True
+            # Never force-upgrade a keyword entry to constant (preserves 97%+ prefix cache)
+            if "constant" not in target:
+                target["constant"] = False
+            entries[match_idx] = target
+            updated += 1
+        else:
+            max_uid += 1
+            entries.append(
+                {
+                    "uid": max_uid,
+                    "comment": comment,
+                    "keys": keys,
+                    "content": content,
+                    "constant": False,
+                    "enabled": True,
+                    "order": cat_order.get(cat, 80),
+                    "category": cat,
+                    "source_act": act_title,
+                }
+            )
+            added += 1
+
+    book["entries"] = entries
+    store.save_lorebook(book) if hasattr(store, "save_lorebook") else _save_lorebook_file(store, book)
+
+    lb_ids = list(session.get("lorebook_ids") or [])
+    if book_id not in lb_ids:
+        lb_ids.append(book_id)
+        session["lorebook_ids"] = lb_ids
+    return {"lorebook_id": book_id, "added": added, "updated": updated}
+
+
+def micro_distill_act(
+    store: Any,
+    session_id: str | None = None,
+    act_id: str = "",
+    *,
+    profile_id: str = "",
+    force: bool = False,
+) -> dict[str, Any]:
+    """Play-As-You-Distill v2: micro-distill a single act on entry using original chapters,
+    book anchor, existing lorebook index (titles/keys only), and player butterfly effects.
+    Gracefully falls back to pure Direct-Read on any API/parse error without blocking gameplay.
+    """
+    from .llm_api import LLMApiManager, stream_llm_completion
+    from .chapter_grounding import resolve_source_novel_id
+
+    sid = store.resolve_session_id(session_id=session_id)
+    if not sid:
+        return {"ok": False, "fallback": True, "error": "当前没有激活的会话"}
+    session = store.get_session(sid)
+    if not isinstance(session, dict):
+        return {"ok": False, "fallback": True, "error": "会话不存在"}
+    sc = session.get("scenario")
+    if not isinstance(sc, dict) or not isinstance(sc.get("acts"), list) or not sc["acts"]:
+        return {"ok": False, "fallback": True, "error": "当前会话未绑定分幕剧本"}
+
+    acts = sc["acts"]
+    target_act: dict[str, Any] | None = None
+    target_idx = -1
+    want_id = str(act_id or "").strip()
+    for idx, a in enumerate(acts):
+        if not isinstance(a, dict):
+            continue
+        if want_id and str(a.get("id") or "") == want_id:
+            target_act = a
+            target_idx = idx
+            break
+    if target_act is None:
+        for idx, a in enumerate(acts):
+            if isinstance(a, dict) and a.get("status") == "active":
+                target_act = a
+                target_idx = idx
+                break
+    if target_act is None:
+        return {"ok": False, "fallback": True, "error": "未找到可微蒸馏的目标幕"}
+
+    aid = str(target_act.get("id") or f"act_{target_idx + 1}")
+    atitle = str(target_act.get("title") or aid)
+    if target_act.get("micro_distilled") and not force:
+        return {
+            "ok": True,
+            "skipped": True,
+            "already_distilled": True,
+            "act_id": aid,
+            "act_title": atitle,
+            "act_patch": {
+                "title": target_act.get("title", ""),
+                "goal": target_act.get("goal", ""),
+                "key_beats": target_act.get("key_beats") or [],
+                "ending_condition": target_act.get("ending_condition", ""),
+                "butterfly_notes": target_act.get("butterfly_notes", ""),
+            },
+        }
+
+    # Resolve original novel chapters for this act
+    novel_id = str(sc.get("source_novel_id") or "").strip()
+    if not novel_id:
+        novel_id = resolve_source_novel_id(store.root, sc, scenario_id=str(session.get("scenario_id") or sc.get("id") or ""))
+    if not novel_id:
+        return {"ok": False, "fallback": True, "act_id": aid, "error": "当前剧本未绑定原著小说，跳过微蒸馏"}
+
+    _, chapters = _load_novel_chapters(store.root, novel_id)
+    if not chapters:
+        return {"ok": False, "fallback": True, "act_id": aid, "error": f"未找到原著章节内容：{novel_id}"}
+
+    ch_map = {int(c["index"]): c for c in chapters}
+    src_idxs = [int(i) for i in (target_act.get("source_chapters") or []) if str(i).isdigit()]
+    if src_idxs:
+        act_chapters = [ch_map[i] for i in src_idxs if i in ch_map]
+    else:
+        # Fallback: pick proportional slice if source_chapters was missing
+        per = max(1, len(chapters) // max(1, len(acts)))
+        st_i = target_idx * per
+        act_chapters = chapters[st_i : st_i + per] or chapters[:2]
+
+    act_raw_text = "\n\n".join(
+        f"=== 第{c['index']}章 {c['title']} ===\n{c['text']}" for c in act_chapters
+    )
+    if len(act_raw_text) > 28000:
+        act_raw_text = act_raw_text[:28000] + "\n……（本幕原著过长，后半段已截断）"
+
+    # Build book anchor (<=500 chars)
+    book_anchor = _build_default_book_anchor(sc, session)
+
+    # Collect existing lorebook titles & keys ONLY (no full entry content!)
+    lore_index_lines: list[str] = []
+    lb_candidates = list(dict.fromkeys(
+        [str(x) for x in (sc.get("recommended_lorebooks") or []) if x]
+        + [str(x) for x in (session.get("lorebook_ids") or []) if x]
+    ))
+    for lid in lb_candidates[:4]:
+        try:
+            lb = store.get_lorebook(lid)
+        except Exception:
+            lb = None
+        if not isinstance(lb, dict):
+            continue
+        for ent in (lb.get("entries") or [])[:80]:
+            if not isinstance(ent, dict):
+                continue
+            cm = str(ent.get("comment") or "").strip()
+            ks = [str(k).strip() for k in (ent.get("keys") or []) if str(k).strip()][:6]
+            if cm or ks:
+                lore_index_lines.append(f"- {cm or ks[0]}（关键词：{', '.join(ks)}）")
+    lore_index_txt = "\n".join(lore_index_lines[:60]) if lore_index_lines else "（暂无已有世界书词条）"
+
+    # Collect player butterfly effects
+    butterfly_txt = _collect_butterfly_effects(session)
+
+    # Resolve active API profile
+    api_mgr = LLMApiManager(store)
+    try:
+        profile = api_mgr.get_active_profile(profile_id or None)
+    except Exception:
+        profile = None
+    if not profile or not str(profile.get("model") or "").strip():
+        return {"ok": False, "fallback": True, "act_id": aid, "error": "未配置可用 API 模型，已静默降级为纯切章直读"}
+
+    sys_prompt = (
+        "你是 AGY-Tavern「边玩边蒸」单幕微蒸馏导演。你的任务是把当前幕的原著正文提炼为精准可玩的单幕导演补丁与增量世界书操作。\n"
+        "硬性规则：\n"
+        "1. 必须严格参考【玩家已发生的蝴蝶效应】；若原著原文与玩家实际世界线冲突（例如关键反派已死、盟友反目、关系逆转），必须按玩家实际世界线自适应改编本幕目标、关键节拍与通关条件，绝不强行掰回原著。\n"
+        "2. 只记录截至本幕已公开的信息，严禁剧透后续未到达章节的底牌或结局。\n"
+        "3. 对照【已有世界书标题与关键词清单】，若某角色/势力/设定已存在且本幕有新进展，使用 op=\"update\" 并沿用原 comment 标题合并更新；只有全新重要设定才用 op=\"add\"，且不要塞路人杂鱼。\n"
+        "4. 只输出一个合法 JSON 对象，字符串内严禁出现未转义英文双引号 \"，台词请用中文引号 “”。"
+    )
+    user_prompt = (
+        f"【全书总基调与锚点（<=500字）】\n{book_anchor}\n\n"
+        f"【当前目标幕】{atitle}（id={aid}）\n\n"
+        f"【玩家已发生的蝴蝶效应（最高优先级）】\n{butterfly_txt}\n\n"
+        f"【当前世界书已有词条标题与关键词清单（仅标题，防重复新增）】\n{lore_index_txt}\n\n"
+        f"【本幕原著章节原文】\n{act_raw_text}\n\n"
+        "请只返回如下结构 JSON：\n"
+        "{\n"
+        '  "act_patch": {\n'
+        '    "title": "精炼本幕标题",\n'
+        '    "goal": "本幕核心游玩目标（结合蝴蝶效应自适应）",\n'
+        '    "key_beats": ["关键节拍1", "关键节拍2", "关键节拍3"],\n'
+        '    "ending_condition": "进入下一幕的自然触发/通关条件",\n'
+        '    "butterfly_notes": "若与原著有偏离，说明本幕如何顺应玩家世界线改编；无偏离写无"\n'
+        "  },\n"
+        '  "lore_ops": [\n'
+        '    {"op": "add", "comment": "词条标题", "keys": ["主关键词", "别名"], "content": "截至本幕的精炼设定/人物状态（禁剧透后续）", "category": "char"}\n'
+        "  ]\n"
+        "}"
+    )
+
+    try:
+        run_profile = dict(profile)
+        run_profile["max_tokens"] = max(2400, min(int(profile.get("max_tokens") or 4096), 4096))
+        run_profile["temperature"] = 0.35
+        run_profile["timeout"] = min(int(profile.get("timeout") or 90), 90)
+        raw_out = "".join(
+            stream_llm_completion(
+                run_profile,
+                sys_prompt,
+                [{"role": "user", "content": user_prompt}],
+            )
+        )
+        parsed = _parse_micro_distill_json(raw_out)
+    except Exception as exc:
+        # Silent graceful fallback — record status without crashing gameplay
+        with store._store_lock():
+            fresh_sess = store.get_session(sid)
+            if isinstance(fresh_sess, dict) and isinstance(fresh_sess.get("scenario"), dict):
+                for a in (fresh_sess["scenario"].get("acts") or []):
+                    if isinstance(a, dict) and str(a.get("id") or "") == aid:
+                        a["micro_distill_status"] = "fallback"
+                        a["micro_distill_error"] = str(exc)[:240]
+                        break
+                store.save_session(fresh_sess)
+        return {
+            "ok": False,
+            "fallback": True,
+            "act_id": aid,
+            "act_title": atitle,
+            "error": f"微蒸馏暂未完成（已静默降级为纯直读，可随时重试）：{exc}",
+        }
+
+    raw_patch = parsed.get("act_patch") if isinstance(parsed.get("act_patch"), dict) else {}
+    raw_ops = parsed.get("lore_ops") if isinstance(parsed.get("lore_ops"), list) else []
+
+    clean_beats = [
+        str(b).strip()
+        for b in (raw_patch.get("key_beats") or [])
+        if str(b).strip()
+    ][:5]
+    act_patch = {
+        "title": str(raw_patch.get("title") or atitle).strip() or atitle,
+        "goal": str(raw_patch.get("goal") or target_act.get("goal") or "").strip(),
+        "key_beats": clean_beats,
+        "ending_condition": str(raw_patch.get("ending_condition") or "").strip(),
+        "butterfly_notes": str(raw_patch.get("butterfly_notes") or "").strip(),
+    }
+
+    with store._store_lock():
+        fresh_sess = store.get_session(sid)
+        if not isinstance(fresh_sess, dict) or not isinstance(fresh_sess.get("scenario"), dict):
+            return {"ok": False, "fallback": True, "act_id": aid, "error": "保存时会话状态已变更"}
+        fresh_sc = fresh_sess["scenario"]
+        if not fresh_sc.get("book_anchor"):
+            fresh_sc["book_anchor"] = book_anchor
+
+        for a in (fresh_sc.get("acts") or []):
+            if isinstance(a, dict) and str(a.get("id") or "") == aid:
+                a["title"] = act_patch["title"]
+                if act_patch["goal"]:
+                    a["goal"] = act_patch["goal"]
+                if act_patch["key_beats"]:
+                    a["key_beats"] = act_patch["key_beats"]
+                if act_patch["ending_condition"]:
+                    a["ending_condition"] = act_patch["ending_condition"]
+                if act_patch["butterfly_notes"]:
+                    a["butterfly_notes"] = act_patch["butterfly_notes"]
+                a["micro_distilled"] = True
+                a["micro_distilled_at"] = _now_iso()
+                a["micro_distill_status"] = "ok"
+                a.pop("micro_distill_error", None)
+                break
+
+        lore_res = _upsert_lorebook_ops(
+            store,
+            fresh_sess,
+            fresh_sc,
+            raw_ops,
+            act_title=act_patch["title"],
+        )
+        store.save_session(fresh_sess)
+
+        # Persist act_patch & book_anchor back to disk scenario file (reusable for NG+ & .agypack.zip!)
+        sc_id = str(fresh_sess.get("scenario_id") or fresh_sc.get("id") or "").strip()
+        persisted_scenario = False
+        if sc_id:
+            try:
+                disk_sc = store.get_scenario(sc_id)
+                if isinstance(disk_sc, dict):
+                    if not disk_sc.get("book_anchor"):
+                        disk_sc["book_anchor"] = book_anchor
+                    for da in (disk_sc.get("acts") or []):
+                        if isinstance(da, dict) and str(da.get("id") or "") == aid:
+                            da["title"] = act_patch["title"]
+                            if act_patch["goal"]:
+                                da["goal"] = act_patch["goal"]
+                            if act_patch["key_beats"]:
+                                da["key_beats"] = act_patch["key_beats"]
+                            if act_patch["ending_condition"]:
+                                da["ending_condition"] = act_patch["ending_condition"]
+                            if act_patch["butterfly_notes"]:
+                                da["butterfly_notes"] = act_patch["butterfly_notes"]
+                            da["micro_distilled"] = True
+                            da["micro_distilled_at"] = _now_iso()
+                            break
+                    store.save_scenario(disk_sc)
+                    persisted_scenario = True
+            except Exception:
+                persisted_scenario = False
+
+    return {
+        "ok": True,
+        "fallback": False,
+        "act_id": aid,
+        "act_title": act_patch["title"],
+        "act_patch": act_patch,
+        "lore_ops_applied": lore_res,
+        "persisted_scenario": persisted_scenario,
+    }

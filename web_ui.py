@@ -486,6 +486,8 @@ def compute_data_etag(store: TavernStore) -> str:
 
 
 _LIVE_PAYLOAD_CACHE_LOCK = threading.Lock()
+_LAST_PROMPT_INSPECT_LOCK = threading.Lock()
+_LAST_PROMPT_INSPECT: dict[str, dict[str, Any]] = {}
 _LIVE_PAYLOAD_CACHE: dict[str, Any] = {"root": None, "etag": None, "payload": None}
 
 
@@ -659,6 +661,8 @@ def build_state_payload(store: TavernStore) -> dict[str, Any]:
                         "swipe_count": len(swipes),
                         "triggered_lore": n.get("triggered_lore", []),
                         "usage": n.get("usage"),
+                        "archived_dossier_id": n.get("archived_dossier_id") or "",
+                        "archived_dossier_label": n.get("archived_dossier_label") or "",
                         "timestamp": n.get("timestamp", ""),
                     }
                 )
@@ -771,6 +775,11 @@ def build_state_payload(store: TavernStore) -> dict[str, Any]:
                 "quarantined_facts_count": len(s.get("quarantined_facts") or []),
                 "entities": enriched_entities,
                 "chapters": s.get("chapters", []),
+                "archived_dossiers": s.get("archived_dossiers") or [],
+                "active_regex_scripts": (
+                    (char.get("regex_scripts") or [])
+                    + ((store.get_preset(s["preset_id"]) or {}).get("regex_scripts") or [])
+                ),
                 "active_branch": s["active_branch"],
                 "branches": {
                     b: s["nodes"][nid]["floor"] for b, nid in s["branches"].items()
@@ -994,6 +1003,23 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(check_for_updates(timeout=8.0))
                 return
 
+            if path == "/api/llm/inspect":
+                qs = parse_qs(parsed.query)
+                req_sid = str((qs.get("session_id") or [""])[0]).strip()
+                with _LAST_PROMPT_INSPECT_LOCK:
+                    snap = _LAST_PROMPT_INSPECT.get(req_sid) if req_sid else None
+                    if snap is None:
+                        try:
+                            act_sid = self.store.resolve_session_id()
+                        except Exception:
+                            act_sid = None
+                        if act_sid:
+                            snap = _LAST_PROMPT_INSPECT.get(act_sid)
+                    if snap is None:
+                        snap = _LAST_PROMPT_INSPECT.get("_latest")
+                self._send_json({"ok": True, "inspection": snap})
+                return
+
             if path == "/api/time_sense/weather":
                 cfg = self.store.get_config()
                 ts_cfg = normalize_time_sense_config(cfg.get("time_sense"))
@@ -1028,6 +1054,16 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
                     return
                 fname, zbytes = export_world_pack(self.store, sc_id)
                 disp = f"attachment; filename=\"worldpack.agypack.zip\"; filename*=UTF-8''{quote(fname)}"
+                self._send_bytes(zbytes, "application/zip", extra_headers={"Content-Disposition": disp})
+                return
+
+            if path == "/api/backup/export":
+                from core.backup import export_full_backup_zip
+
+                qs = parse_qs(parsed.query)
+                inc_sec = str((qs.get("include_secrets") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
+                fname, zbytes, _ = export_full_backup_zip(self.store, include_secrets=inc_sec)
+                disp = f"attachment; filename=\"agy_tavern_backup.zip\"; filename*=UTF-8''{quote(fname)}"
                 self._send_bytes(zbytes, "application/zip", extra_headers={"Content-Disposition": disp})
                 return
 
@@ -1137,6 +1173,15 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/voice_pack/online/download_status":
                 self._send_json(get_offline_download_status(self.store))
+                return
+
+            if path == "/api/character/get":
+                qs = parse_qs(parsed.query)
+                cid = str((qs.get("id") or [""])[0]).strip()
+                if not cid:
+                    raise ValueError("缺少角色卡 id")
+                card = self.store.get_character(cid)
+                self._send_json({"ok": True, "character": card})
                 return
 
             # ---- v0.5.0 Lorebook Manager, Scenario/Tree & External Engine GET Routes ----
@@ -1455,6 +1500,7 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
         ctx_turns = int(profile.get("context_turns", 16))
         enable_meta = bool(profile.get("enable_meta_sync", True))
         length_mode = str(body.get("length_mode") or "").strip().lower()
+        guided_instruction = str(body.get("guided_instruction") or "").strip()[:800]
         aux_profile = mgr.get_aux_profile(fallback_profile=profile)
         chain_now = store.get_branch_chain(sess)
 
@@ -1505,7 +1551,21 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
             dice_check=dice_check,
             as_swipe=as_swipe,
             length_mode=length_mode,
+            guided_instruction=guided_instruction,
         )
+        from core.llm_api import build_prompt_inspection
+
+        _pre_inspect = build_prompt_inspection(
+            system_prompt,
+            messages,
+            prep=prep,
+            usage_out=None,
+            guided_instruction=guided_instruction,
+            model=str(profile.get("model") or ""),
+        )
+        with _LAST_PROMPT_INSPECT_LOCK:
+            _LAST_PROMPT_INSPECT[sess["id"]] = _pre_inspect
+            _LAST_PROMPT_INSPECT["_latest"] = _pre_inspect
         sent_user_api_content = (
             messages[-1]["content"] if (messages and messages[-1]["role"] == "user") else user_input
         )
@@ -1586,12 +1646,21 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
 
             raw_full = "".join(full_chunks)
             prose, meta = parse_tavern_meta(raw_full)
+            _post_inspect = build_prompt_inspection(
+                system_prompt,
+                messages,
+                prep=prep,
+                usage_out=usage_out,
+                guided_instruction=guided_instruction,
+                model=str(profile.get("model") or ""),
+            )
+            with _LAST_PROMPT_INSPECT_LOCK:
+                _LAST_PROMPT_INSPECT[sess["id"]] = _post_inspect
+                _LAST_PROMPT_INSPECT["_latest"] = _post_inspect
             if not prose.strip():
-                if thinking_chars > 0:
-                    raise RuntimeError(
-                        f"推理模型思考过程已消耗全部 max_tokens（共思考 {thinking_chars} 字）导致未输出正文，请在「🔌 API 接入」中将「最大输出 Tokens」调大至 6144 或 8192 后重试！"
-                    )
-                raise RuntimeError("模型返回了空内容，请检查 API 配置或模型名称")
+                from core.llm_api import format_empty_response_reason
+
+                raise RuntimeError(format_empty_response_reason(usage_out, thinking_chars=thinking_chars))
 
             state_patch: dict[str, Any] = {}
             for k in ("mood", "location", "time", "weather", "outfit", "inner_thought"):
@@ -1891,6 +1960,18 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
 
             if LAN_MODE_ENABLED and not self._is_lan_authenticated():
                 self._send_json({"error": "需要局域网 PIN 口令验证", "lan_auth_required": True}, 401)
+                return
+
+            if path == "/api/backup/restore":
+                from core.backup import MAX_BACKUP_RESTORE_BYTES, restore_full_backup_zip
+
+                qs = parse_qs(parsed.query)
+                restore_sec = str((qs.get("restore_secrets") or ["1"])[0]).strip().lower() not in ("0", "false", "no")
+                raw_bytes = self._read_raw_body(MAX_BACKUP_RESTORE_BYTES, label="全量备份包")
+                res = restore_full_backup_zip(store, raw_bytes, restore_secrets=restore_sec)
+                with _LIVE_PAYLOAD_CACHE_LOCK:
+                    _LIVE_PAYLOAD_CACHE.clear()
+                self._send_json(res)
                 return
 
             if path == "/api/import/novel" and ctype != "application/json":
@@ -2655,11 +2736,101 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True})
                 return
 
+            if path == "/api/novel/direct_read_create":
+                from core.direct_read import create_direct_read_world
+
+                res = create_direct_read_world(
+                    store,
+                    novel_id=str(body.get("novel_id") or "").strip(),
+                    target_chars_per_act=int(body.get("target_chars_per_act") or 12000),
+                    player_role=str(body.get("player_role") or ""),
+                    extra_note=str(body.get("extra_note") or ""),
+                    use_light_llm=bool(body.get("use_light_llm", False)),
+                    profile_id=str(body.get("profile_id") or "").strip() or None,
+                    build_agy_prompt=bool(body.get("build_agy_prompt", False)),
+                )
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/ai/quick_generate":
+                from core.quick_gen import (
+                    build_agy_quick_gen_prompt,
+                    generate_ip_character,
+                    generate_ip_scenario,
+                )
+
+                kind = str(body.get("kind") or "scenario").strip().lower()
+                prompt_text = str(body.get("prompt") or "").strip()
+                auto_start = bool(body.get("auto_start", False))
+                if bool(body.get("build_agy_prompt", False)):
+                    if not prompt_text:
+                        self._send_json({"error": "请先输入一句话设定或知名 IP 名称"}, 400)
+                        return
+                    self._send_json(
+                        {
+                            "ok": True,
+                            "mode": "agy_prompt",
+                            "kind": kind,
+                            "agy_prompt": build_agy_quick_gen_prompt(kind, prompt_text, auto_start=auto_start),
+                        }
+                    )
+                    return
+                profile_id = str(body.get("profile_id") or "").strip() or None
+                if kind == "character":
+                    res = generate_ip_character(store, prompt_text, profile_id=profile_id, auto_start=auto_start)
+                else:
+                    res = generate_ip_scenario(store, prompt_text, profile_id=profile_id, auto_start=auto_start)
+                self._send_json(res)
+                return
+
+            if path == "/api/novel/micro_distill_act":
+                from core.direct_read import micro_distill_act
+
+                res = micro_distill_act(
+                    store,
+                    session_id=str(body.get("session_id") or "").strip() or None,
+                    act_id=str(body.get("act_id") or "").strip(),
+                    profile_id=str(body.get("profile_id") or "").strip(),
+                    force=bool(body.get("force", False)),
+                )
+                self._send_json(res)
+                return
+
+            if path == "/api/session/archive_dossier":
+                from core.direct_read import archive_early_floors_to_dossier
+
+                res = archive_early_floors_to_dossier(
+                    store,
+                    session_id=str(body.get("session_id") or "").strip() or None,
+                    keep_recent=int(body.get("keep_recent") or 40),
+                    dossier_title=str(body.get("dossier_title") or ""),
+                )
+                self._send_json({"ok": True, **res})
+                return
+
             if path == "/api/character/save":
-                card = normalize_character_card(body, card_id=body.get("id") or None)
+                raw_payload = dict(body or {})
+                cid_in = str(raw_payload.get("id") or "").strip() or None
+                if cid_in:
+                    try:
+                        existing_card = store.get_character(cid_in)
+                        for keep_key in (
+                            "character_book",
+                            "regex_scripts",
+                            "initial_state",
+                            "codex_schema",
+                            "initial_choices",
+                            "era_sanitized",
+                            "genre",
+                        ):
+                            if keep_key not in raw_payload and keep_key in existing_card:
+                                raw_payload[keep_key] = existing_card[keep_key]
+                    except Exception:
+                        pass
+                card = normalize_character_card(raw_payload, card_id=cid_in)
                 with store._store_lock():
                     store._write_json(safe_id_path(store.chars_dir, card["id"], ".json"), card)
-                self._send_json({"ok": True, "id": card["id"]})
+                self._send_json({"ok": True, "id": card["id"], "card": {"id": card["id"], "name": card["name"]}})
                 return
 
             if path == "/api/character/delete":
@@ -2723,6 +2894,43 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/preset/save":
                 pr = store.save_preset(body)
                 self._send_json({"ok": True, "preset": pr})
+                return
+
+            if path == "/api/preset/import_st":
+                from core.models import parse_st_preset_json
+
+                raw_json = body.get("raw")
+                if isinstance(raw_json, str):
+                    raw_json = json.loads(raw_json)
+                if not isinstance(raw_json, dict):
+                    self._send_json({"error": "请上传合法的 SillyTavern 预设 JSON 文件"}, 400)
+                    return
+                fallback_name = str(body.get("filename") or "Imported ST Preset").strip()
+                parsed_pr = parse_st_preset_json(raw_json, fallback_name=fallback_name)
+                saved_pr = store.save_preset(parsed_pr)
+                sampling_applied = False
+                if bool(body.get("apply_sampling", False)) and isinstance(parsed_pr.get("sampling"), dict):
+                    mgr = LLMApiManager(store)
+                    try:
+                        cur_prof = mgr.get_active_profile()
+                        if cur_prof and cur_prof.get("id"):
+                            upd_prof = dict(cur_prof)
+                            for sk in ("temperature", "top_p", "min_p", "frequency_penalty", "presence_penalty"):
+                                if sk in parsed_pr["sampling"]:
+                                    upd_prof[sk] = parsed_pr["sampling"][sk]
+                            mgr.save_profile(upd_prof, activate=False)
+                            sampling_applied = True
+                    except Exception:
+                        sampling_applied = False
+                self._send_json(
+                    {
+                        "ok": True,
+                        "preset": saved_pr,
+                        "sampling": parsed_pr.get("sampling") or {},
+                        "regex_count": len(parsed_pr.get("regex_scripts") or []),
+                        "sampling_applied": sampling_applied,
+                    }
+                )
                 return
 
             if path == "/api/preset/delete":

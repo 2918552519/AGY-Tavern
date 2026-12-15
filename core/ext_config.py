@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .session import TavernStore
 
-USER_AGENT = "AGY-Tavern/0.5.1 (+https://github.com/qq836629074/AGY-Tavern)"
+USER_AGENT = "AGY-Tavern/0.6.0 (+https://github.com/qq836629074/AGY-Tavern)"
 
 IMAGE_PROVIDERS: tuple[str, ...] = ("comfyui", "sd_forge")
 VOICE_PROVIDERS: tuple[str, ...] = ("gpt_sovits", "siliconflow_cosyvoice2", "custom_http")

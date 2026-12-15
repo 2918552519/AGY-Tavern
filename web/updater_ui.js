@@ -79,6 +79,20 @@
     return '<pre style="white-space:pre-wrap;font-size:12.5px;line-height:1.6;">' + _esc(raw) + "</pre>";
   }
 
+  function isAndroidEnv() {
+    if (typeof window !== "undefined" && (window.AgyAndroid || window.AndroidBridge)) return true;
+    if (_UPDATE_INFO && _UPDATE_INFO.is_android) return true;
+    var ua = (typeof navigator !== "undefined" && navigator.userAgent) ? String(navigator.userAgent) : "";
+    return /Android/i.test(ua);
+  }
+
+  function _getBestApkUrl() {
+    if (!_UPDATE_INFO) return "";
+    var mirrors = Array.isArray(_UPDATE_INFO.apk_mirror_urls) ? _UPDATE_INFO.apk_mirror_urls : [];
+    if (mirrors.length) return String(mirrors[0] || "");
+    return String(_UPDATE_INFO.apk_download_url || "");
+  }
+
   function _renderUpdateModalBody() {
     var bodyEl = document.getElementById("updateModalBody");
     var applyBtn = document.getElementById("updateApplyBtn");
@@ -107,17 +121,33 @@
 
     var hasUpd = !!_UPDATE_INFO.has_update;
     var latest = _UPDATE_INFO.latest_version || curVer;
-    var sizeMb = _UPDATE_INFO.asset_size ? ((_UPDATE_INFO.asset_size / 1048576).toFixed(2) + " MB") : "";
+    var onAndroid = isAndroidEnv();
+    var apkUrl = _getBestApkUrl();
+    var apkDirect = String(_UPDATE_INFO.apk_download_url || "");
+    var rawBytes = onAndroid ? (_UPDATE_INFO.apk_asset_size || _UPDATE_INFO.asset_size) : _UPDATE_INFO.asset_size;
+    var sizeMb = rawBytes ? ((rawBytes / 1048576).toFixed(2) + " MB") : "";
+    var bannerHint = onAndroid
+      ? "检测到 Android 客户端：请直接下载最新固定签名版 APK 覆盖安装，无需卸载，100% 保留全部存档、人设与配置。"
+      : "更新会自动走国内镜像加速并跳过你的存档、API 密钥、头像、壁纸与自建角色卡。";
     var bannerHtml = hasUpd
       ? '<div style="padding:10px 12px;border-radius:10px;background:rgba(124,92,255,0.14);border:1px solid var(--accent);margin-bottom:10px;">' +
         '<strong>🎉 发现新版本 v' + _esc(latest) + "</strong>" +
         ' <span class="meta-text" style="font-size:12px;">（当前 v' + _esc(curVer) + (sizeMb ? " · " + sizeMb : "") + "）</span>" +
-        '<div class="meta-text" style="font-size:11.5px;margin-top:4px;">更新会自动走国内镜像加速并跳过你的存档、API 密钥、头像、壁纸与自建角色卡。</div>' +
+        '<div class="meta-text" style="font-size:11.5px;margin-top:4px;">' + _esc(bannerHint) + "</div>" +
         "</div>"
       : '<div style="padding:10px 12px;border-radius:10px;background:var(--bg-sub);border:1px solid var(--border);margin-bottom:10px;">' +
         '<strong>✅ 已是最新版本 v' + _esc(curVer) + "</strong>" +
         ' <span class="meta-text" style="font-size:12px;">（GitHub 最新 Release：v' + _esc(latest) + "）</span>" +
         "</div>";
+
+    var androidLinksHtml = "";
+    if (onAndroid && (apkUrl || _UPDATE_INFO.release_url)) {
+      androidLinksHtml =
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+        (apkUrl ? '<a class="btn sm primary" href="' + _esc(apkUrl) + '" target="_blank" rel="noopener">📱 镜像加速下载新版 APK</a>' : "") +
+        (apkDirect && apkDirect !== apkUrl ? '<a class="btn sm" href="' + _esc(apkDirect) + '" target="_blank" rel="noopener">🌐 GitHub 直链下载 APK</a>' : "") +
+        "</div>";
+    }
 
     var linkHtml = _UPDATE_INFO.release_url
       ? '<div style="margin-top:8px;font-size:12px;"><a href="' + _esc(_UPDATE_INFO.release_url) + '" target="_blank" rel="noopener" style="color:var(--text-em);">🔗 在 GitHub 查看完整 Release 页面</a></div>'
@@ -126,13 +156,20 @@
     bodyEl.innerHTML =
       bannerHtml +
       '<div class="update-notes-box">' + _formatReleaseNotes(_UPDATE_INFO.release_notes) + "</div>" +
+      androidLinksHtml +
       linkHtml +
       '<div id="updateApplyStatus" class="meta-text" style="margin-top:8px;font-size:12px;"></div>';
 
     if (applyBtn) {
-      applyBtn.style.display = hasUpd && _UPDATE_INFO.download_url ? "" : "none";
-      applyBtn.disabled = _UPDATE_APPLYING;
-      applyBtn.textContent = _UPDATE_APPLYING ? "⏳ 正在加速下载并热更新…" : "⚡ 一键无损更新";
+      if (onAndroid) {
+        applyBtn.style.display = (hasUpd && (apkUrl || _UPDATE_INFO.release_url)) ? "" : "none";
+        applyBtn.disabled = false;
+        applyBtn.textContent = apkUrl ? "📱 下载新版 APK 覆盖安装" : "🔗 前往 Release 下载 APK";
+      } else {
+        applyBtn.style.display = hasUpd && _UPDATE_INFO.download_url ? "" : "none";
+        applyBtn.disabled = _UPDATE_APPLYING;
+        applyBtn.textContent = _UPDATE_APPLYING ? "⏳ 正在加速下载并热更新…" : "⚡ 一键无损更新";
+      }
     }
   }
 
@@ -176,6 +213,23 @@
 
   async function applyHotUpdateNow() {
     if (_UPDATE_APPLYING) return;
+    if (isAndroidEnv()) {
+      var targetUrl = _getBestApkUrl() || (_UPDATE_INFO && _UPDATE_INFO.release_url) || "";
+      if (!targetUrl) {
+        if (typeof toast === "function") toast("暂未找到新版 APK 下载链接，请稍后重试");
+        return;
+      }
+      var stEl = document.getElementById("updateApplyStatus");
+      if (stEl) {
+        stEl.innerHTML = '<strong style="color:var(--green);">📱 已拉起新版 APK 下载，下载完成后直接覆盖安装即可（存档完整保留）。</strong>';
+      }
+      try {
+        window.open(targetUrl, "_blank", "noopener");
+      } catch (e) {
+        window.location.href = targetUrl;
+      }
+      return;
+    }
     if (!confirm("确认执行一键无损热更新？\n\n你的存档、配置、API Key、头像、壁纸与自建角色卡都会被严格保留。更新完成后重启酒馆即可生效。")) {
       return;
     }

@@ -444,4 +444,19 @@ def get_chapter_grounding_for_turn(
         res["level"] = level
         res["act_id"] = cur_act.get("id")
         res["act_title"] = cur_act.get("title")
+        try:
+            from .direct_read import scan_foreshadowing_radar
+
+            known = {
+                str(e.get("name") or "").strip()
+                for e in (session.get("entities") or {}).values()
+                if isinstance(e, dict) and e.get("name")
+            }
+            radar = scan_foreshadowing_radar(
+                root, novel_id, ch_range[0], ch_range[1], known_names=known
+            )
+            if radar:
+                res["foreshadowing_radar"] = radar
+        except Exception:
+            pass
     return res

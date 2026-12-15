@@ -637,7 +637,7 @@ def _download_verified_image(
     req = urllib.request.Request(
         safe_url,
         headers={
-            "User-Agent": "AGY-Tavern/0.5.1 (Local Media Fetcher)",
+            "User-Agent": "AGY-Tavern/0.6.0 (Local Media Fetcher)",
             "Accept": "image/png,image/webp,image/jpeg,image/gif,*/*;q=0.5",
         },
         method="GET",

@@ -11,7 +11,15 @@
   let tourOpenedAt = 0;
 
   function getLiveData() {
-    return typeof DATA !== "undefined" ? DATA : null;
+    if (typeof DATA !== "undefined" && DATA) return DATA;
+    return window.DATA || null;
+  }
+
+  function isMobileLayout() {
+    if (typeof window === "undefined") return false;
+    if (window.innerWidth <= 960) return true;
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? String(navigator.userAgent) : "";
+    return /Android|iPhone|iPad|Mobile/i.test(ua);
   }
 
   function hasUserApiKey() {
@@ -46,121 +54,138 @@
     const apiOn = isApiModeNow();
     const keyReady = hasUserApiKey();
     const hasSess = hasSessionsNow();
+    const mobile = isMobileLayout();
+    const deviceWord = mobile ? "你的手机本地" : "你的电脑本地";
 
     const apiTip = apiOn
       ? (keyReady
-        ? `<div class="ob-callout ok">✅ 检测到你已配置好 API Key，引导结束后即可直接选剧本开玩！</div>`
-        : `<div class="ob-callout warn">💡 检测到尚未填写 API Key，逛完引导后可一键直达这里填入 DeepSeek / 智谱 / OpenAI / Gemini / Claude 或本地 Ollama。</div>`)
-      : `<div class="ob-callout">💡 当前为反重力模式；若想脱离 IDE 直接在网页聊天，切到「⚡ API 直连」并在这里填好 Key 即可。</div>`;
+        ? `<div class="ob-callout ok">✅ 你已经配好 AI 接口啦，看完引导直接就能选剧本或让 AI 帮你开局！</div>`
+        : `<div class="ob-callout warn">💡 还没填 AI 密钥哦！看完引导点右下角按钮，去「🔌 API 接入」选一个常用模型填上密钥、点「测试连接」通过就能开玩。</div>`)
+      : `<div class="ob-callout">💡 当前是反重力模式；如果想直接在界面里自由打字聊天，切到「⚡ API 直连」填上自己的模型密钥即可。</div>`;
 
     const finishAction = (apiOn && !keyReady)
-      ? { label: "🔌 去配置 API Key", tab: "api" }
+      ? { label: "🔌 去连上 AI 大脑", tab: "api" }
       : (!hasSess
-        ? { label: "📜 去选剧本开局", tab: "scenarios" }
-        : { label: "🎭 开始畅玩", tab: null });
+        ? { label: "📜 去挑个剧本开玩", tab: "scenarios" }
+        : { label: "🎭 回到剧场畅玩", tab: null });
 
     const steps = [
       {
         id: "welcome",
         selector: null,
-        badge: "欢迎使用",
-        title: "欢迎来到 AGY-Tavern 本地酒馆 ✨",
+        mobileSelector: null,
+        badge: "欢迎来到酒馆",
+        title: "欢迎来到 AGY-Tavern ✨",
         html: `
           <div class="ob-hero">
             <img src="/app_icon.png?v=3" alt="AGY-Tavern" class="ob-hero-icon" />
             <div>
-              <div style="font-weight:700;font-size:14px;color:var(--text);">零依赖本地运行 · 开源可扩展的角色扮演工作台</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">所有存档、角色卡、世界书与 API 密钥均 100% 保存在你的电脑本地。</div>
+              <div style="font-weight:700;font-size:14px;color:var(--text);">装在${deviceWord}的专属互动剧情剧场</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">所有聊天存档、角色和好感记录都存在${deviceWord}，私密又安心。</div>
             </div>
           </div>
           <div class="ob-pills">
-            <span>🎭 流式沉浸剧场</span>
-            <span>🧭 4 栏角色图鉴</span>
-            <span>🌳 分叉世界树</span>
-            <span>📚 小说一键蒸馏</span>
-            <span>✨ AI 管家代操</span>
+            <span>✨ 一句话 AI 开局</span>
+            <span>🎮 Galgame 舞台</span>
+            <span>📚 小说当主角</span>
+            <span>🌳 随时回溯分叉</span>
+            <span>🧭 人物好感图鉴</span>
           </div>
-          <p class="ob-desc">花 <strong>30 秒</strong> 认识 6 个核心区域，马上就能丝滑开局！你也可以随时点击「跳过」，之后点击左上角 <strong>?</strong> 按钮随时重看。</p>
+          <p class="ob-desc">花 <strong>30 秒</strong> 看完这 5 步基础玩法，马上就能丝滑入戏！随时可点「跳过」，以后点菜单里的 <strong>?</strong> 随时重看。</p>
         `,
-        nextLabel: "开始上手引导 →",
+        nextLabel: "30 秒快速上手 →",
       },
       {
-        id: "engine",
-        selector: ".engine-switch",
-        badge: "步骤 1 / 6",
-        title: "先选对你的驱动引擎",
-        html: `
-          <p class="ob-desc">顶部开关可在两种引擎间自由切换，数据完全互通：</p>
-          <ul class="ob-list">
-            <li><strong>⚡ API 直连（推荐）</strong>：接入你自己的大模型 API Key，直接在网页内享受满血流式回复、内嵌 A/B/C 选项与 AI 管家。</li>
-            <li><strong>🌌 反重力模式</strong>：配合 Google Antigravity IDE 使用，网页自动实时同步对话楼层、图鉴与状态。</li>
-          </ul>
-        `,
-      },
-      {
-        id: "api",
+        id: "connect_ai",
         selector: '.nav-btn[data-tab="api"]',
-        badge: "步骤 2 / 6",
-        title: "配置你的大模型 API",
+        mobileSelector: "#mobileMenuBtn",
+        badge: "第 1 / 5 步",
+        title: "第一步：先给酒馆连上「AI 大脑」",
         html: `
-          <p class="ob-desc">在 <strong>🔌 API 接入</strong> 页面选择一个预设模板（DeepSeek / 智谱 GLM / OpenAI 兼容 / Gemini / Claude / 本地 Ollama），填入 <code>Base URL</code>、<code>API Key</code> 与模型名，点击「⚡ 测试连接」通过后保存即可。</p>
+          <p class="ob-desc">${mobile ? "点击左上角 <strong>☰ 菜单</strong>，在侧边栏进入 <strong>🔌 API 接入</strong>：" : "在左侧栏点击 <strong>🔌 API 接入</strong>："}</p>
+          <ul class="ob-list">
+            <li>选一个你常用的大模型（如 DeepSeek、智谱、Gemini、OpenAI 或本地模型），填好密钥点「测试连接」通过并保存。</li>
+            <li>如果你是用 Antigravity 一起玩，也可以在顶部把模式切到 <strong>🌌 反重力模式</strong>。</li>
+          </ul>
           ${apiTip}
         `,
       },
       {
-        id: "start",
+        id: "how_to_start",
         selector: '.nav-btn[data-tab="scenarios"]',
-        badge: "步骤 3 / 6",
-        title: "挑选剧本或角色卡，一键开局",
+        mobileSelector: null,
+        badge: "第 2 / 5 步",
+        title: "第二步：3 种最爽的开局方式",
         html: `
           <ul class="ob-list">
-            <li><strong>📜 剧本库</strong>：内置多部完整主线剧本，带分幕推进、世界钟表与暗处人物池，像桌游导演一样带你入戏。</li>
-            <li><strong>🪪 角色卡库</strong>：自由单人或多人拉群互动，完美兼容 SillyTavern V2/V3 角色卡。</li>
-          </ul>
-          <p class="ob-desc" style="margin-top:6px;">点击任意卡片上的 <strong>▶ 开局</strong> 就能立刻进入剧场！</p>
-        `,
-      },
-      {
-        id: "import",
-        selector: "#dropzone",
-        badge: "步骤 4 / 6",
-        title: "拖入角色卡、世界书，甚至整本小说",
-        html: `
-          <p class="ob-desc">把网上下载的文件直接拖进左下角导入区，系统会自动识别类型：</p>
-          <ul class="ob-list">
-            <li><strong>.png / .json</strong>：自动导入 SillyTavern 角色卡或世界书（Lorebook）。</li>
-            <li><strong>.txt 小说</strong>：自动按章切分并送入 <strong>📚 小说工坊</strong>，选好章节即可一键蒸馏生成「世界卡 + 世界书 + 主线剧本 + 主角人设」四件套！</li>
+            <li><strong>✨ 一句话让 AI 帮你开局</strong>：进「📜 剧本库」或「🪪 角色卡库」，顶部直接输入想玩的动漫、游戏、小说或脑洞，点<strong>「🚀 生成并直接开局」</strong>就能立刻进戏！</li>
+            <li><strong>📚 丢进整本小说当主角</strong>：在「📚 小说工坊」导入你喜欢的小说文件，不用漫长等待，直接按章节边玩边演。</li>
+            <li><strong>🎭 选现成剧本或角色卡</strong>：点内置剧本、或直接导入网上找的角色卡，挑好开场白点「▶ 开局」就能玩。</li>
           </ul>
         `,
       },
       {
-        id: "tools",
+        id: "stage_play",
+        selector: '.nav-btn[data-tab="stage"]',
+        mobileSelector: null,
+        badge: "第 3 / 5 步",
+        title: "第三步：在剧场里怎么玩最舒服",
+        html: `
+          <ul class="ob-list">
+            <li><strong>怎么互动</strong>：可以直接点 AI 给的 A/B/C 选项，也能在输入框自由打字；输入框上方还有<strong>快捷短语按钮</strong>（继续推进、细腻心理等），偷懒一键发送超方便。</li>
+            <li><strong>想临时改剧情走向？</strong>点输入框下方的 <strong>🎯 临时指令</strong>，写一句悄悄话告诉导演这一轮怎么演，发完自动清空。</li>
+            <li><strong>换个视觉体验</strong>：剧场顶栏可随时一键切换 <strong>🎮 Galgame 视觉舞台</strong>（看立绘、背景、听语音），觉得字太小也能点 <strong>🅰️ 字号</strong> 随时调大！</li>
+          </ul>
+        `,
+      },
+      {
+        id: "tree_and_backup",
         selector: '.nav-btn[data-tab="codex"]',
-        badge: "步骤 5 / 6",
-        title: "图鉴、世界树、规则库与掷骰",
+        mobileSelector: "#mobileInspBtn",
+        badge: "第 4 / 5 步",
+        title: "第四步：后悔药、好感图鉴与备份",
         html: `
           <ul class="ob-list">
-            <li><strong>🧭 角色图鉴</strong>：自动收录出场人物，记录 -100~100 正负好感/敌意条、背景技能与共同经历。</li>
-            <li><strong>🌳 世界树</strong>：支持任意历史楼层回溯、分叉平行世界线与 SL 读档，图鉴状态也会同步时光倒流。</li>
-            <li><strong>📌 规则库 & 🎲 掷骰</strong>：长期文风与防 OOC 准则统一管理；开局后剧场顶部可随时开关后台 d100 掷骰检定。</li>
+            <li><strong>🌳 随时吃后悔药</strong>：选错选项或想看另一条结局？进「世界树」点任意历史楼层，就能时光倒流或开出一条平行分支。</li>
+            <li><strong>🧭 人物图鉴与进度</strong>：一路遇到的角色和好感度都会自动记录下来${mobile ? "，在剧场里点右上角 <strong>🧭</strong> 就能随时翻看当前人物状态和章节进度" : "，右侧状态栏和图鉴页里一目了然"}。</li>
+            <li><strong>💾 换设备不怕丢档</strong>：在「⚙️ 人设与设置」里可以一键把全部存档和角色打包备份，换新设备直接恢复！</li>
           </ul>
         `,
       },
-      {
-        id: "copilot",
-        selector: "#copilotFab",
-        badge: "步骤 6 / 6",
-        title: "最后认识一下：酒馆 AI 管家 ✨",
-        html: `
-          <p class="ob-desc">在 <strong>⚡ API 直连</strong> 模式下，点击右下角的小助手图标即可呼出 <strong>酒馆 AI 管家</strong>：</p>
-          <ul class="ob-list">
-            <li>不用自己手填繁琐表单，直接用自然语言吩咐它「写张角色卡 / 补世界书 / 加条文风规则 / 批量调好感 / 查存档」。</li>
-            <li>它会自动调用内置工具完成操作并实时刷新界面。</li>
-          </ul>
-          <div class="ob-callout ok">🎉 引导完成！本教程仅首次自动弹出，以后随时可点左上角 <strong>?</strong> 按钮重新查看。</div>
-        `,
-        finishAction,
-      },
+      mobile
+        ? {
+            id: "mobile_tips",
+            selector: null,
+            mobileSelector: "#mobileMenuBtn",
+            badge: "第 5 / 5 步 · 手机小贴士",
+            title: "最后一步：手机端这样用最顺手 📱",
+            html: `
+              <ul class="ob-list">
+                <li><strong>左上角 ☰</strong>：随时滑出主菜单，切换剧场、剧本库、角色卡库、小说工坊与设置。</li>
+                <li><strong>右上角 🧭</strong>：在剧场中随时滑出右侧面板，查看角色好感、背包物品和当前幕目标。</li>
+                <li><strong>横屏更好看</strong>：开启「🎮 Galgame」后把手机横过来点全屏，立绘和台词框比例就像掌机一样舒服！</li>
+                <li><strong>新版本更新</strong>：以后收到更新提示，在设置里直接下载新版安装包覆盖安装即可，本地存档会 100% 保留。</li>
+              </ul>
+              <div class="ob-callout ok">🎉 全部掌握啦！以后随时可以打开左上角菜单点 <strong>?</strong> 重看教程。</div>
+            `,
+            finishAction,
+          }
+        : {
+            id: "copilot",
+            selector: "#copilotFab",
+            mobileSelector: null,
+            badge: "第 5 / 5 步",
+            title: "最后认识一下：右下角 AI 小助手 ✨",
+            html: `
+              <p class="ob-desc">在 <strong>⚡ API 直连</strong> 模式下，点击右下角悬浮球就能随时叫出 <strong>酒馆 AI 小助手</strong>：</p>
+              <ul class="ob-list">
+                <li>懒得自己手填设定？直接跟它说「帮我做一张某某角色卡」「给这个世界加一条规则」「帮我找张合适的头像/立绘」，它会自动帮你搞定并刷新界面！</li>
+                <li>左下角导入区也支持直接把下载好的角色卡、世界书或整本小说文件拖进来自动识别。</li>
+              </ul>
+              <div class="ob-callout ok">🎉 上手完成！以后随时可以点击左上角 <strong>?</strong> 按钮重新查看这份指南。</div>
+            `,
+            finishAction,
+          },
     ];
 
     return steps;
@@ -257,9 +282,15 @@
   }
 
   function getTargetRect(step, skipScroll = false) {
-    if (!step || !step.selector) return null;
-    const el1 = document.querySelector(step.selector);
+    if (!step) return null;
+    const mobile = isMobileLayout();
+    const sel = mobile ? (step.mobileSelector || null) : (step.selector || null);
+    if (!sel) return null;
+    const el1 = document.querySelector(sel);
     if (!isElVisible(el1)) return null;
+    const rCheck = el1.getBoundingClientRect();
+    // Skip elements translated off-screen (e.g. collapsed mobile drawers)
+    if (rCheck.right <= 2 || rCheck.left >= (window.innerWidth || 1280) - 2) return null;
     if (!skipScroll) {
       try {
         el1.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
@@ -364,6 +395,9 @@
   }
 
   function renderStep() {
+    if (isMobileLayout() && window.MobileNav && typeof window.MobileNav.close === "function") {
+      window.MobileNav.close();
+    }
     const step = tourSteps[tourIndex];
     if (!step) return;
     document.getElementById("obBadge").textContent = step.badge || "";

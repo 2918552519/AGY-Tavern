@@ -898,7 +898,7 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   transform: translateY(10px);
   pointer-events: none;
   transition: 0.2s;
-  z-index: 99;
+  z-index: 1650;
 }
 .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -908,7 +908,7 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   background: var(--bg-backdrop);
   display: none;
   place-items: center;
-  z-index: 50;
+  z-index: 1450;
 }
 .modal-backdrop.open { display: grid; }
 .modal {
@@ -2645,7 +2645,7 @@ html.has-custom-bg .msg-card.user {
 .av-modal {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 1460;
   display: none;
   align-items: center;
   justify-content: center;
@@ -4345,6 +4345,33 @@ html.has-custom-bg .msg-card.user {
 }
 
 @media (max-width: 768px) {
+  html,
+  body,
+  .app-shell,
+  .main-stage,
+  .view-body {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+  .modal,
+  .av-modal-card {
+    max-width: calc(100vw - 16px) !important;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .msg-card,
+  .msg-body,
+  .card,
+  .char-tile,
+  .panel-box,
+  .lore-entry,
+  .msg-body pre,
+  .msg-body code {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
   .topbar {
     padding: 6px 10px;
     gap: 5px;
@@ -4493,5 +4520,120 @@ html.has-custom-bg .msg-card.user {
   .vn-stage-root.vn-fullscreen .vn-choice-bar {
     padding: 7px 12px;
     font-size: 12.5px;
+  }
+}
+
+/* Native ST High-ROI Utilities: Quick Replies, Guided Generations, Prompt Inspector */
+.qr-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.qr-bar::-webkit-scrollbar { display: none; }
+.qr-pill {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-sub);
+  color: var(--text-body);
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.qr-pill:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(155, 135, 245, 0.16);
+  color: var(--text);
+}
+.qr-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.qr-pill-gear { padding: 3px 8px; opacity: 0.78; }
+
+.guided-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(155, 135, 245, 0.1);
+  border: 1px solid rgba(155, 135, 245, 0.45);
+}
+.guided-lbl {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.guided-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+
+.pi-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+}
+.pi-kpi {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
+}
+.pi-kpi-lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+.pi-kpi-val { font-size: 15px; font-weight: 700; color: var(--text); }
+.pi-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
+}
+
+/* Reading Font Size Scales (compact / standard / large / extra-large) */
+html[data-font-size="sm"] .msg-body { font-size: 13.5px; line-height: 1.68; }
+html[data-font-size="md"] .msg-body { font-size: 15px; line-height: 1.78; }
+html[data-font-size="lg"] .msg-body { font-size: 16.5px; line-height: 1.85; }
+html[data-font-size="xl"] .msg-body { font-size: 18.5px; line-height: 1.9; }
+html[data-font-size="sm"] .vn-adv-text { font-size: 13.5px; line-height: 1.6; }
+html[data-font-size="lg"] .vn-adv-text { font-size: 16.5px; line-height: 1.72; }
+html[data-font-size="xl"] .vn-adv-text { font-size: 18px; line-height: 1.76; }
+
+/* Responsive Mobile Onboarding Polish */
+.ob-root { z-index: 1550 !important; }
+@media (max-width: 960px) {
+  .ob-card {
+    width: calc(100vw - 24px) !important;
+    max-width: 440px !important;
+    max-height: 82dvh !important;
+    overflow-y: auto !important;
+    padding: 16px 16px 14px !important;
+  }
+  .ob-card-foot {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ob-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .ob-actions .btn {
+    min-height: 36px;
+    padding: 6px 13px;
   }
 }

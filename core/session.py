@@ -809,15 +809,17 @@ class TavernStore:
             if isinstance(raw_act, str):
                 raw_act = {"title": raw_act, "goal": raw_act}
             aid = str(raw_act.get("id") or f"act{idx + 1}")
-            acts.append(
+            act_item = copy.deepcopy(raw_act) if isinstance(raw_act, dict) else {}
+            act_item.update(
                 {
                     "id": aid,
-                    "title": str(raw_act.get("title") or f"第{idx + 1}幕").strip(),
-                    "goal": str(raw_act.get("goal") or "").strip(),
-                    "hints": str(raw_act.get("hints") or "").strip(),
+                    "title": str(act_item.get("title") or f"第{idx + 1}幕").strip(),
+                    "goal": str(act_item.get("goal") or "").strip(),
+                    "hints": str(act_item.get("hints") or "").strip(),
                     "status": "active" if idx == 0 else "pending",
                 }
             )
+            acts.append(act_item)
         sc["acts"] = acts
         sc["director_rules"] = [str(r).strip() for r in (sc.get("director_rules") or []) if str(r).strip()]
         sc["cast_pool"] = [str(c).strip() for c in (sc.get("cast_pool") or []) if str(c).strip()]
@@ -2064,6 +2066,21 @@ class TavernStore:
                 custom_map["当前章节"] = cur_act.get("title", "")
                 new_state["custom"] = custom_map
             if cleared_act is not None:
+                consolidated_info = None
+                try:
+                    from .direct_read import consolidate_cleared_act_to_lore
+
+                    consolidated_info = consolidate_cleared_act_to_lore(
+                        self,
+                        session,
+                        cleared_act,
+                        summary_update=str(summary_update or ""),
+                        facts_added=[str(x) for x in (facts_add or []) if x],
+                        discovered_npcs=list(newly_discovered_npcs),
+                        floor=head["floor"] if as_swipe else (head["floor"] + 2),
+                    )
+                except Exception:
+                    consolidated_info = None
                 act_clear_snapshot = {
                     "cleared_id": str(cleared_act.get("id") or ""),
                     "cleared_title": str(cleared_act.get("title") or "阶段章节"),
@@ -2074,7 +2091,10 @@ class TavernStore:
                     "total_acts": len(acts),
                     "scenario_name": str(sc.get("name") or ""),
                     "all_done": cur_act is None,
+                    "next_micro_distilled": bool(cur_act.get("micro_distilled")) if cur_act else True,
+                    "direct_read_mode": bool(sc.get("direct_read_mode")),
                     "floor": head["floor"] if as_swipe else (head["floor"] + 2),
+                    "consolidated": consolidated_info,
                 }
             scenario_progress = {
                 "active_act": cur_act["title"] if cur_act else "全章完结",

@@ -367,3 +367,156 @@ def expand_macros(text: str, char_name: str, user_name: str, state: dict[str, An
                     rf"\{{\{{{key}\}}\}}", lambda _, v=val_s: v, out, flags=re.IGNORECASE
                 )
     return out
+
+
+def normalize_regex_scripts(raw_scripts: Any) -> list[dict[str, Any]]:
+    """Extract safe pure-text display regex scripts from ST cards/presets (no JS/EJS execution)."""
+    if not isinstance(raw_scripts, list):
+        return []
+    cleaned: list[dict[str, Any]] = []
+    for item in raw_scripts[:40]:
+        if not isinstance(item, dict):
+            continue
+        find_re = str(item.get("findRegex") or item.get("find_regex") or "").strip()
+        if not find_re or len(find_re) > 400:
+            continue
+        replace_str = str(item.get("replaceString") if item.get("replaceString") is not None else item.get("replace_string") or "")
+        # Strip any HTML <script>/<style> tags from replacement strings for safety
+        replace_str = re.sub(r"<(?:script|style|iframe)\b[^>]*>[\s\S]*?</(?:script|style|iframe)>", "", replace_str, flags=re.IGNORECASE)
+        placement = item.get("placement")
+        if not isinstance(placement, list):
+            placement = [2]
+        cleaned.append(
+            {
+                "id": str(item.get("id") or f"rx_{len(cleaned) + 1}"),
+                "scriptName": str(item.get("scriptName") or item.get("name") or f"正则规则 #{len(cleaned) + 1}").strip()[:80],
+                "findRegex": find_re,
+                "replaceString": replace_str[:1000],
+                "disabled": bool(item.get("disabled", False)),
+                "markdownOnly": bool(item.get("markdownOnly", True)),
+                "placement": [int(p) for p in placement if isinstance(p, (int, float)) or str(p).isdigit()],
+            }
+        )
+    return cleaned
+
+
+_ST_MARKER_IDS = frozenset(
+    {
+        "worldInfoBefore",
+        "worldInfoAfter",
+        "charDescription",
+        "charPersonality",
+        "scenario",
+        "personaDescription",
+        "dialogueExamples",
+        "chatHistory",
+        "enhanceDefinitions",
+    }
+)
+
+
+def parse_st_preset_json(raw: dict[str, Any], fallback_name: str = "Imported ST Preset") -> dict[str, Any]:
+    """Convert a SillyTavern Chat Completion / Text Completion Preset JSON into an AGY-Tavern preset."""
+    if not isinstance(raw, dict):
+        raise ValueError("ST 预设文件必须是合法的 JSON 对象")
+
+    name = str(raw.get("name") or raw.get("preset_name") or fallback_name).strip()
+    if name.lower().endswith(".json"):
+        name = name[:-5].strip()
+    name = name or "Imported ST Preset"
+
+    # Extract enabled state map from ST prompt_order (character_id 100001 or first entry)
+    order_enabled: dict[str, bool] = {}
+    order_rank: dict[str, int] = {}
+    p_orders = raw.get("prompt_order")
+    if isinstance(p_orders, list) and p_orders:
+        chosen_order = None
+        for po in p_orders:
+            if isinstance(po, dict) and po.get("character_id") in (100001, "100001") and isinstance(po.get("order"), list):
+                chosen_order = po["order"]
+                break
+        if chosen_order is None:
+            for po in p_orders:
+                if isinstance(po, dict) and isinstance(po.get("order"), list):
+                    chosen_order = po["order"]
+                    break
+        if chosen_order:
+            for idx, item in enumerate(chosen_order):
+                if isinstance(item, dict) and item.get("identifier"):
+                    ident = str(item["identifier"])
+                    order_enabled[ident] = bool(item.get("enabled", True))
+                    order_rank[ident] = idx
+
+    sys_blocks: list[str] = []
+    style_blocks: list[str] = []
+
+    prompts = raw.get("prompts")
+    if isinstance(prompts, list) and prompts:
+        indexed: list[tuple[int, int, dict[str, Any]]] = []
+        for idx, p in enumerate(prompts):
+            if not isinstance(p, dict):
+                continue
+            ident = str(p.get("identifier") or f"p_{idx}")
+            if p.get("marker") or ident in _ST_MARKER_IDS:
+                continue
+            enabled = order_enabled.get(ident, bool(p.get("enabled", True)))
+            if not enabled:
+                continue
+            content = sanitize_st_script_text(str(p.get("content") or ""))[0].strip()
+            # Also strip EJS template tags (<% ... %>) so raw script logic never leaks into prompts
+            content = re.sub(r"<%[\s\S]*?%>", "", content).strip()
+            if not content:
+                continue
+            indexed.append((order_rank.get(ident, 1000 + idx), idx, {**p, "_clean_content": content, "_ident": ident}))
+        indexed.sort(key=lambda x: (x[0], x[1]))
+        for _, _, p in indexed:
+            ident = p["_ident"].lower()
+            pname = str(p.get("name") or "").strip()
+            body = p["_clean_content"]
+            labeled = f"【{pname}】\n{body}" if pname else body
+            if ident in ("main", "nsfw", "system") or (not sys_blocks and p.get("role", "system") == "system"):
+                sys_blocks.append(labeled)
+            else:
+                style_blocks.append(labeled)
+    else:
+        # Legacy / simple ST preset or native AGY preset format
+        for k in ("system_instructions", "system_prompt", "main_prompt"):
+            v = sanitize_st_script_text(str(raw.get(k) or ""))[0].strip()
+            if v:
+                sys_blocks.append(v)
+        for k in ("style_guidelines", "nsfw_prompt", "jailbreak_prompt", "post_history_instructions"):
+            v = sanitize_st_script_text(str(raw.get(k) or ""))[0].strip()
+            if v:
+                style_blocks.append(v)
+
+    sampling: dict[str, float] = {}
+    num_aliases = (
+        ("temperature", ("temperature", "temp")),
+        ("top_p", ("top_p",)),
+        ("min_p", ("min_p",)),
+        ("frequency_penalty", ("frequency_penalty", "freq_pen")),
+        ("presence_penalty", ("presence_penalty", "pres_pen")),
+    )
+    for dst_k, src_keys in num_aliases:
+        for sk in src_keys:
+            val = raw.get(sk)
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                sampling[dst_k] = round(float(val), 4)
+                break
+
+    regex_scripts = normalize_regex_scripts(raw.get("regex_scripts"))
+    sys_txt = "\n\n".join(sys_blocks).strip() or f"你正在使用导入的 SillyTavern 预设「{name}」进行沉浸式叙事演绎。"
+    style_txt = "\n\n".join(style_blocks).strip()
+
+    preset_out: dict[str, Any] = {
+        "id": slugify(name),
+        "name": name,
+        "system_instructions": sys_txt[:8000],
+        "style_guidelines": style_txt[:8000],
+        "source": "st_import",
+    }
+    if sampling:
+        preset_out["sampling"] = sampling
+    if regex_scripts:
+        preset_out["regex_scripts"] = regex_scripts
+    return preset_out

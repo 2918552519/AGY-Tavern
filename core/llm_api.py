@@ -513,6 +513,7 @@ def build_chat_messages(
     dice_check: dict[str, Any] | None = None,
     as_swipe: bool = False,
     length_mode: str = "",
+    guided_instruction: str = "",
 ) -> tuple[str, list[dict[str, str]]]:
     """Assemble cache-friendly static system prompt + multi-turn history + per-turn dynamic user context.
 
@@ -646,6 +647,15 @@ def build_chat_messages(
             ]
             if cur_act.get("hints"):
                 sc_lines.append(f"- 导演提示：{_neutralize_cli_hints(cur_act['hints'])}")
+            kb = cur_act.get("key_beats")
+            if isinstance(kb, list) and kb:
+                beats_txt = "；".join(str(x).strip() for x in kb[:5] if str(x).strip())
+                if beats_txt:
+                    sc_lines.append(f"- 本幕关键节拍：{beats_txt}")
+            if cur_act.get("ending_condition"):
+                sc_lines.append(f"- 本幕通关/转折条件：{str(cur_act['ending_condition']).strip()}")
+            if cur_act.get("butterfly_notes"):
+                sc_lines.append(f"- 蝴蝶效应世界线适配：{str(cur_act['butterfly_notes']).strip()}")
             dyn_parts.append("\n".join(sc_lines))
 
     state_lines = [
@@ -757,7 +767,20 @@ def build_chat_messages(
             cg_lines.append(f"--- {ch_lbl} ---\n{txt}")
             cg_used += len(txt)
         if len(cg_lines) > 1:
-            dyn_parts.append("\n".join(cg_lines))
+            block_txt = "\n".join(cg_lines)
+            if act_id_key:
+                block_txt = f'<act_source_grounding act="{act_id_key}">\n{block_txt}\n</act_source_grounding>'
+            dyn_parts.append(block_txt)
+        radar_alerts = cg.get("foreshadowing_radar") or []
+        if isinstance(radar_alerts, list) and radar_alerts:
+            r_lines = [
+                "【🔭 后期重戏人物雷达（零剧透防写死预警：以下本幕新露面人物在后文高频回归，请保留身份悬念与互动钩子，切勿当一次性路人草率打发或写死）】"
+            ]
+            for ra in radar_alerts[:5]:
+                r_lines.append(
+                    f"- 「{ra.get('name', '')}」：后文共回归 {ra.get('future_hits', 0)} 次（跨越 {ra.get('future_chapters', 0)} 章）"
+                )
+            dyn_parts.append("\n".join(r_lines))
 
     if dice_check:
         sign = "+" if int(dice_check.get("stat_bonus", 0)) >= 0 else ""
@@ -793,13 +816,30 @@ def build_chat_messages(
         )
 
     # Build multi-turn messages from recent_history (replaying exact historical `api_content` for BOTH
-    # user and assistant nodes aligns provider Prefix Caching all the way to the previous assistant end!)
+    # user and assistant nodes aligns provider Prefix Caching all the way to the previous assistant end;
+    # evict completed past-act grounding automatically in Direct-Read mode or once 2+ past acts accumulate)
+    from .direct_read import evict_completed_act_grounding
+
+    is_direct_read = bool(isinstance(sc, dict) and sc.get("direct_read_mode"))
+    past_grounding_count = 0
+    for h_item in history:
+        if h_item.get("role") != "user":
+            continue
+        h_txt = str(h_item.get("api_content") or "")
+        if ("<act_source_grounding" in h_txt or "【当前幕原著参考素材（第" in h_txt) and not (
+            act_id_key and f"[ACT_BRIEFING:{act_id_key}:" in h_txt
+        ):
+            past_grounding_count += 1
+    should_evict_past_acts = is_direct_read or past_grounding_count >= 2
+
     messages: list[dict[str, str]] = []
     for idx, item in enumerate(history):
         role = "assistant" if item.get("role") == "assistant" else "user"
         is_swipe_target_user = as_swipe and idx == len(history) - 1 and role == "user"
         if not is_swipe_target_user:
             content = str(item.get("api_content") or item.get("content") or "").strip()
+            if should_evict_past_acts and role == "user" and content:
+                content = evict_completed_act_grounding(content, active_act_id=act_id_key)
         else:
             content = str(item.get("content") or "").strip()
         if not content:
@@ -821,10 +861,13 @@ def build_chat_messages(
     if messages and messages[0]["role"] == "assistant":
         messages.insert(0, {"role": "user", "content": "[开始故事]"})
 
-    # Always place author_note in per-turn dyn_parts so historical messages stay 100% immutable for Prefix Caching
+    # Always place author_note & single-turn guided_instruction in per-turn dyn_parts so static prefix & history stay 100% immutable for Prefix Caching
     an_text = str(prep.get("author_note") or "").strip()
     if an_text:
         dyn_parts.append(f"[作者注释（最高优先级引导）：{an_text}]")
+    guided_text = str(guided_instruction or "").strip()
+    if guided_text:
+        dyn_parts.append(f"[🎯 本轮临时导演指令（仅本轮生效·最高优先级）：{guided_text}]")
 
     # Attach dynamic context prefix + clearly highlighted user input + compact protocol anchor
     if messages and messages[-1]["role"] == "user":
@@ -1164,6 +1207,13 @@ def _build_stream_request(
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": contents,
             "generationConfig": gen_cfg,
+            "safetySettings": [
+                {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE"},
+                {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE"},
+                {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE"},
+                {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
+                {"category": "HARM_CATEGORY_CIVIC_INTEGRITY", "threshold": "BLOCK_NONE"},
+            ],
         }
     elif provider == "anthropic":
         url = base if base.endswith("/messages") else f"{base}/messages"
@@ -1577,6 +1627,22 @@ def _update_usage_from_chunk(
     if usage_out is None or not isinstance(chunk, dict):
         return
     if provider == "gemini":
+        pf = chunk.get("promptFeedback")
+        if isinstance(pf, dict):
+            br = str(pf.get("blockReason") or "").strip()
+            if br:
+                usage_out["block_reason"] = br
+            brm = str(pf.get("blockReasonMessage") or "").strip()
+            if brm:
+                usage_out["block_reason_message"] = brm
+        cands = chunk.get("candidates")
+        if isinstance(cands, list) and cands and isinstance(cands[0], dict):
+            fr = str(cands[0].get("finishReason") or "").strip()
+            if fr:
+                usage_out["finish_reason"] = fr
+            fm = str(cands[0].get("finishMessage") or "").strip()
+            if fm:
+                usage_out["finish_message"] = fm
         u = chunk.get("usageMetadata")
         if isinstance(u, dict):
             pt = u.get("promptTokenCount")
@@ -1624,6 +1690,121 @@ def _update_usage_from_chunk(
         ot = u.get("completion_tokens")
         if isinstance(ot, (int, float)) and int(ot) > 0:
             usage_out["completion_tokens"] = int(ot)
+
+
+def _estimate_tokens_fast(text: str) -> int:
+    """Zero-dependency token estimator (~0.62 tok/CJK char, ~0.28 tok/ASCII char)."""
+    s = str(text or "")
+    if not s:
+        return 0
+    cjk = sum(1 for ch in s if "\u4e00" <= ch <= "\u9fff")
+    other = len(s) - cjk
+    return max(1, int(round(cjk * 0.65 + other * 0.28)))
+
+
+def build_prompt_inspection(
+    system_prompt: str,
+    messages: list[dict[str, Any]],
+    prep: dict[str, Any] | None = None,
+    usage_out: dict[str, Any] | None = None,
+    *,
+    guided_instruction: str = "",
+    model: str = "",
+) -> dict[str, Any]:
+    """Build a read-only Prompt & Prefix-Cache Inspector breakdown without mutating prompts."""
+    sys_txt = str(system_prompt or "")
+    hist_msgs = messages[:-1] if len(messages) > 1 else []
+    tail_msg = str(messages[-1].get("content") or "") if messages else ""
+    hist_chars = sum(len(str(m.get("content") or "")) for m in hist_msgs)
+    sys_chars = len(sys_txt)
+    tail_chars = len(tail_msg)
+
+    sys_tok = _estimate_tokens_fast(sys_txt)
+    hist_tok = sum(_estimate_tokens_fast(str(m.get("content") or "")) for m in hist_msgs)
+    tail_tok = _estimate_tokens_fast(tail_msg)
+
+    triggered_lore: list[dict[str, Any]] = []
+    if isinstance(prep, dict):
+        for item in (prep.get("triggered_lore") or []):
+            if not isinstance(item, dict):
+                continue
+            triggered_lore.append(
+                {
+                    "comment": str(item.get("comment") or "未命名词条"),
+                    "constant": bool(item.get("constant")),
+                    "chars": len(str(item.get("content") or "")),
+                    "est_tokens": _estimate_tokens_fast(str(item.get("content") or "")),
+                }
+            )
+
+    u = usage_out if isinstance(usage_out, dict) else {}
+    pt = int(u.get("prompt_tokens") or 0)
+    ct = int(u.get("cached_tokens") or 0)
+    ot = int(u.get("completion_tokens") or 0)
+    hit_pct = round(ct * 100.0 / pt, 1) if pt > 0 else 0.0
+
+    return {
+        "model": str(model or ""),
+        "system_chars": sys_chars,
+        "system_est_tokens": sys_tok,
+        "history_turns": len(hist_msgs),
+        "history_chars": hist_chars,
+        "history_est_tokens": hist_tok,
+        "tail_chars": tail_chars,
+        "tail_est_tokens": tail_tok,
+        "total_chars": sys_chars + hist_chars + tail_chars,
+        "total_est_tokens": sys_tok + hist_tok + tail_tok,
+        "prompt_tokens": pt,
+        "cached_tokens": ct,
+        "miss_tokens": max(0, pt - ct) if pt > 0 else 0,
+        "completion_tokens": ot,
+        "cache_hit_pct": hit_pct,
+        "triggered_lore": triggered_lore,
+        "guided_instruction": str(guided_instruction or "").strip(),
+        "system_preview": sys_txt[:600],
+        "tail_preview": tail_msg[:1200],
+    }
+
+
+def format_empty_response_reason(
+    usage_out: dict[str, Any] | None,
+    *,
+    thinking_chars: int = 0,
+) -> str:
+    """Produce an accurate human-readable diagnostic when an LLM returns empty prose."""
+    info = usage_out if isinstance(usage_out, dict) else {}
+    block_reason = str(info.get("block_reason") or "").strip()
+    block_msg = str(info.get("block_reason_message") or "").strip()
+    finish_reason = str(info.get("finish_reason") or "").strip()
+    finish_msg = str(info.get("finish_message") or "").strip()
+
+    if block_reason:
+        reason_map = {
+            "SAFETY": "输入内容触发了模型安全拦截（SAFETY）",
+            "PROHIBITED_CONTENT": "输入内容触发了平台禁止内容策略（PROHIBITED_CONTENT）",
+            "BLOCKLIST": "输入命中了模型关键词屏蔽表（BLOCKLIST）",
+            "OTHER": "输入被模型服务端策略拦截（OTHER）",
+        }
+        human = reason_map.get(block_reason.upper(), f"输入被模型拦截（promptFeedback.blockReason={block_reason}）")
+        extra = f"：{block_msg}" if block_msg else ""
+        return f"模型拒绝生成：{human}{extra}"
+
+    fr_up = finish_reason.upper()
+    if fr_up in ("SAFETY", "PROHIBITED_CONTENT", "SPII", "BLOCKLIST"):
+        extra = f"（{finish_msg}）" if finish_msg else ""
+        return f"模型输出被安全策略拦截（finishReason={finish_reason}）{extra}，请尝试调整表述或更换模型后重试。"
+    if fr_up == "RECITATION":
+        return "模型触发了原著版权/复述拦截（finishReason=RECITATION），建议在右侧「📖 原著细节」适当调低原著注入档位或换个切入点重试。"
+    if fr_up == "MAX_TOKENS":
+        if thinking_chars > 0:
+            return f"模型思考过程已耗尽全部 max_tokens（finishReason=MAX_TOKENS，共思考 {thinking_chars} 字）导致未输出正文，请在「🔌 API 接入」中将「最大输出 Tokens」调大至 8192 或调低思考深度后重试！"
+        return "模型在输出正文前即达到上限（finishReason=MAX_TOKENS），请在「🔌 API 接入」中调大「最大输出 Tokens」后重试。"
+    if finish_reason and fr_up not in ("STOP", "END_TURN"):
+        extra = f"（{finish_msg}）" if finish_msg else ""
+        return f"模型异常中断且未输出正文（finishReason={finish_reason}）{extra}。"
+    if thinking_chars > 0:
+        return f"推理模型思考过程已消耗全部 max_tokens（共思考 {thinking_chars} 字）导致未输出正文，请在「🔌 API 接入」中将「最大输出 Tokens」调大至 6144 或 8192 后重试！"
+    return "模型返回了空内容，请检查 API 配置或模型名称"
 
 
 def _resp_header(resp: Any, name: str) -> str:

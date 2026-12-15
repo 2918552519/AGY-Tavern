@@ -8,14 +8,14 @@
 
 *纯 Python 3.10+ 标准库 + 原生 HTML/CSS/JS · 免安装开箱即玩 · 100% 隐私留存本机*
 
-[![Version](https://img.shields.io/badge/Release-v0.5.1-7c5cff?style=for-the-badge)](https://github.com/qq836629074/AGY-Tavern/releases)
+[![Version](https://img.shields.io/badge/Release-v0.6.0-7c5cff?style=for-the-badge)](https://github.com/qq836629074/AGY-Tavern/releases)
 [![Android](https://img.shields.io/badge/Android-APK%20Ready-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/qq836629074/AGY-Tavern/releases)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20Stdlib%20Only-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-00c896?style=for-the-badge)](#-为什么选择-agy-tavern)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-125%2F125%20Passing-2ea44f?style=for-the-badge)](#-运行单元测试)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-138%2F138%20Passing-2ea44f?style=for-the-badge)](#-运行单元测试)
 [![License](https://img.shields.io/badge/License-MIT-f5a623?style=for-the-badge)](LICENSE)
 
-[✨ 视觉特性](#-视觉与玩法一览) · [🆕 v0.5.1 更新](#-v050--v051-重磅新特性) · [🚀 30秒开玩](#-快速开始) · [🌌 CLI 协同](#-antigravity-协同-cli) · [🧪 单元测试](#-运行单元测试)
+[✨ 视觉特性](#-视觉与玩法一览) · [🆕 v0.6.0 更新](#-v060-重磅新特性) · [🚀 30秒开玩](#-快速开始) · [🌌 CLI 协同](#-antigravity-协同-cli) · [🧪 单元测试](#-运行单元测试)
 
 <br />
 
@@ -34,8 +34,8 @@
 | **🪶 极致零依赖** | 纯 Python 标准库 + 原生前端，无需 `pip install` / Node / Docker；Windows 裸机双击 `.bat` 自动拉取绿色便携 Python（SHA-256 校验） |
 | **💰 真·Prefix Caching** | `system_prompt` 永久静态，动态状态 / 世界书 / 记忆严格尾部挂载，实测 DeepSeek / Claude / OpenAI / Gemini 缓存命中率 **97.7%–98.1%** |
 | **🔒 100% 本地隐私** | 所有存档、角色卡、世界书、头像壁纸与 API Key 均留在本地，GitHub 一键热更新严格跳过用户数据零覆盖 |
-| **🛡️ 125 项安全与回归单测** | 覆盖热更新白名单与符号链接拦截、图源代理 SSRF 防护（兼容 TUN/FakeIP）、Zip-Slip/Zip-Bomb 防御、ERA/MVU 大卡净化、小说蒸馏 JSON 自愈与全模块回归 |
-| **📱 全平台多端畅玩** | Windows 绿色免装版 + **Android 原生离线 APK**（内置 Python 引擎，v0.5.1 起固定签名永久无损覆盖升级）+ 局域网 6 位 PIN 手机直连，支持侧滑抽屉与横屏 Galgame 全屏 |
+| **🛡️ 138 项安全与回归单测** | 覆盖热更新白名单与符号链接拦截、图源代理 SSRF 防护（兼容 TUN/FakeIP）、Zip-Slip/Zip-Bomb 防御、ERA/MVU 大卡净化、极速直读与微蒸馏、前缀缓存不变性与全量备份恢复 |
+| **📱 全平台多端畅玩** | Windows 绿色免装版 + **Android 原生离线 APK**（内置 Python 引擎，永久固定签名无损覆盖升级 + 客户端自动识别 APK 更新通道 + 手机端专属大白话引导）+ 局域网 6 位 PIN 手机直连 |
 
 ---
 
@@ -63,7 +63,29 @@
 
 ---
 
-## 🆕 v0.5.0 & v0.5.1 重磅新特性
+## 🆕 v0.6.0 重磅新特性
+
+### ⚡ 极速直读 & 边玩边蒸（10% 超轻预蒸 + 90% 实时微蒸馏）
+- **🚀 0-Token 秒开五件套 & 10% 超轻预蒸**：拖入整本小说即可免漫长等待秒速切幕，自动生成完整五件套（导演世界卡 + 防 OOC 总纲世界书 + 分幕剧本 + 专属主角人设 + 原著语感文风预设），同时支持 API 10% 超轻预蒸与反重力 10% 指令一键复制。
+- **✨ 边玩边蒸单幕微蒸馏 + 零剧透伏笔雷达**：进入新幕自动按当前玩家蝴蝶效应提炼本幕关键节拍并增量沉淀世界书（持久化供多周目与 `.agypack.zip` 复用），搭配纯本地零剧透「🔭 后期重戏人物雷达」与换幕自动卸载旧原文、沉淀活摘要。
+- **📚 长对话卷宗归档**：几百楼长档一键将早期楼层浓缩沉淀进「📜 活存档回忆录」世界书词条，原楼层 100% 完整保留不删除。
+
+### ✨ 零门槛开局 & 自由编辑闭环
+- **💬 一句话 AI 造知名 IP 剧本 / 角色卡并直接开局**：剧本库与角色卡库顶部新增一句话创作栏（附热门 IP/角色快捷标签），单次调用快速生成完整分幕剧本或含 3 条不同情境开场白的角色卡，支持生成后立刻进戏，API 与反重力双模式通吃。
+- **✏️ 全功能可视化角色卡编辑器 & 多开场白视觉预览器**：支持在线新建/自由编辑角色卡全部字段与多条备选开场白，无损保留卡内嵌世界书与扩展字段；卡片支持一键预览全部开场白并挑选开局。
+
+### 🛠️ 高口碑 ST 功能原生吸收 & Gemini 稳定性增强
+- **⚡ Quick Replies 快捷指令胶囊 + 🎯 本轮临时导演指令（用完即焚）**：输入框上方提供可自定义的快捷短语胶囊；工具栏新增单轮临时导演指令，仅注入当前轮动态尾部、发完自动清空，100% 不污染前缀缓存。
+- **📥 ST 预设 JSON 导入 + 纯文本正则渲染 + 🔍 上下文与缓存透视镜**：支持一键导入 SillyTavern 对话预设 JSON（自动清洗 EJS/脚本、提取采样参数与安全纯文本显示正则）；点击缓存徽章即可只读透视各区块 Token 分布、命中率与触发词条。
+- **🛡️ Gemini 五类安全放行 & 精准空回复诊断**：自动注入 `BLOCK_NONE` 安全策略并解析 `promptFeedback` / `finishReason`（SAFETY / RECITATION / MAX_TOKENS），彻底告别静默空楼层。
+
+### 📱 手机端真机修复 & 全新大白话新手引导 & 舒适度甜点
+- **📱 手机端三项真机体验修复**：抬升所有模态框/裁剪框层级并开窗/选图自动收起左右抽屉、Android 客户端更新自动引导下载最新固定签名 APK 覆盖安装、小屏全面防横向溢出兜底。
+- **🧭 全新大白话双端新手教程**：剔除晦涩技术术语，30 秒 5 步上手，手机端自动切换触摸友好居中卡片与 `☰`/`🧭` 抽屉高亮指引。
+- **📖 阅读字号调节 & 💾 一键全量数据备份/恢复**：支持 4 档护眼阅读字号随时切换；设置页支持一键打包备份全部存档、自建卡、世界书与壁纸（默认排除 API 密钥防误泄）并安全校验恢复。
+
+<details>
+<summary><b>📦 展开查看 v0.5.0 & v0.5.1 更新记录（ERA/MVU 大卡净化 / Android 固定签名 / AI 管家大卡工具 / 外部扩展中心）</b></summary>
 
 ### ⚡ v0.5.1 稳定性与大卡生态升级
 - **🧹 类脑 ERA / MVU / TavernHelper 大卡原生净化与折叠**：导入重型变量卡时自动剥离开场白与备选开场白里的 `<VariableInsert>` / `<VariableEdit>` / `<UpdateVariable>` / `<era_data>` / `<script>` / `<style>` 脚本块并解包 `<content>`，自动暂停内嵌世界书中的常驻「强制变量更新规则」词条避免白烧 Token；剧场渲染层对任何残留变量块自动折叠为清爽的 `⚙️ 变量脚本` 折叠卡，并弹出净化统计与 AI 助手转原生状态栏引导。
@@ -78,6 +100,8 @@
 - **✏️ 剧本库 & 世界树编辑闭环**：补全剧本卡片「查看/编辑」弹窗（各幕增删改与导演规则）；世界树节点预览卡支持直接编辑标题、正文与分支重命名/删除。
 - **✍️ 文笔防复读 + Galgame 引号拆页**：开放 `min_p` / `frequency_penalty` / `presence_penalty`（兼容 KoboldCpp，自动适配 DeepSeek）、小说蒸馏自动摘录原著原话进 `mes_example`、Galgame ADV 台词框按引号将旁白与角色对白智能拆页。
 - **🧩 可选外部引擎扩展中心（默认关闭，随插随用）**：内置 **ComfyUI (:8188) / SD Forge (:7860)** 工作流插座（自动拉模型、自定义 JSON、6 表情透明底立绘批量锻造、16:9 剧情 CG、去背景）与 **GPT-SoVITS (:9880) / SiliconFlow CosyVoice2 / 自定义 HTTP TTS** 语音插座（可复用内置 BA/方舟 5 秒原声参考，仅念引号内角色台词）。
+
+</details>
 
 <details>
 <summary><b>📖 展开查看 v0.4.x 及完整基础能力清单（Galgame 舞台 / 11 源寻图 / 三大语音库 / 主题壁纸 / 电子书等）</b></summary>
@@ -104,7 +128,7 @@
 ## 🚀 快速开始
 
 ### 方式一：下载 Windows 便携压缩包（推荐新手，免装 Python）
-1. 前往本仓库右侧 **[Releases](https://github.com/qq836629074/AGY-Tavern/releases)** 下载最新版 `AGY-Tavern_v0.5.1_Windows.zip` 并解压到任意文件夹。
+1. 前往本仓库右侧 **[Releases](https://github.com/qq836629074/AGY-Tavern/releases)** 下载最新版 `AGY-Tavern_v0.6.0_Windows.zip` 并解压到任意文件夹。
 2. 双击 **`启动酒馆网页.bat`**（即使电脑未安装 Python，也会自动从国内镜像下载约 10.6 MB 绿色便携版 Python 3.12.8 并完成 SHA-256 校验，免安装零污染）。
 3. 浏览器自动打开 `http://127.0.0.1:8765`，按 30 秒新手引导在 **🔌 API 接入** 填入自己的 API Key 即可开玩！
 
@@ -112,7 +136,7 @@
 > 🛟 **启动打不开/超时排障**：请保持黑色控制台窗口不要关闭；如开启了 **UU 加速器 / 游戏加速器 / 全局代理**，请暂时关闭或将 `127.0.0.1` 加入直连白名单，并允许系统防火墙放行 Python。
 
 ### 方式二：Android 手机原生 APK / 局域网手机版
-- **Android 独立客户端**：前往 **[Releases](https://github.com/qq836629074/AGY-Tavern/releases)** 直接下载 `AGY-Tavern_v0.5.1_Android.apk` 安装即玩（内置 Python 引擎，无需电脑，支持全屏横屏 Galgame 模式；v0.5.1 起启用永久固定签名，后续新版直接覆盖升级不丢存档）。
+- **Android 独立客户端**：前往 **[Releases](https://github.com/qq836629074/AGY-Tavern/releases)** 直接下载 `AGY-Tavern_v0.6.0_Android.apk` 安装即玩（内置 Python 引擎，无需电脑，支持全屏横屏 Galgame 模式；永久固定签名直接覆盖升级不丢存档）。
 - **电脑端局域网手机访问**：在电脑端双击 **`启动局域网手机版.bat`**，用同一 Wi-Fi 下的手机浏览器访问控制台打印的局域网地址并输入 6 位 PIN 口令即可畅玩。
 
 ### 方式三：源码运行（需 Python 3.10+，零 `pip install`）

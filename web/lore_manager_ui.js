@@ -18,6 +18,7 @@
     sortByChars: false,
     searchQuery: "",
     showConflictsDetail: false,
+    showEmbeddedSection: false, // Default-collapsed so embedded character_book list never hogs the screen
     loading: false,
   };
 
@@ -342,11 +343,13 @@
 
   function renderEmbeddedCardsSection(embeddedCards) {
     if (!Array.isArray(embeddedCards) || !embeddedCards.length) return "";
-    return `
-      <div class="agy-lm-embedded-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:13.5px;">🧩 检测到角色卡内嵌世界书（character_book）</strong>
-          <span style="font-size:12px;color:var(--text-muted,#9aa4b5);">可一键提取为独立世界书并禁用内嵌副本，防止双倍 Token 注入</span>
+    const expanded = Boolean(state.showEmbeddedSection);
+    const activeCards = embeddedCards.filter((ec) => ec.has_active_entries).length;
+    const totalEntries = embeddedCards.reduce((acc, ec) => acc + Number(ec.total_entries || 0), 0);
+    const rowsHtml = expanded
+      ? `
+        <div style="font-size:12px;color:var(--text-muted,#9aa4b5);margin-top:6px;">
+          可一键提取为独立世界书并禁用内嵌副本，防止双倍 Token 注入
         </div>
         ${embeddedCards
           .map(
@@ -367,6 +370,18 @@
           `
           )
           .join("")}
+      `
+      : "";
+    return `
+      <div class="agy-lm-embedded-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;cursor:pointer;user-select:none;" onclick="window.LoreManagerUI.toggleEmbeddedSection()">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;">🧩 检测到角色卡内嵌世界书（${embeddedCards.length} 张 · 共 ${totalEntries} 条）</strong>
+            <span class="agy-lm-badge ${activeCards ? "ok" : ""}">${activeCards}/${embeddedCards.length} 张启用中</span>
+          </div>
+          <span style="font-size:12px;color:var(--accent,#7c5cff);font-weight:600;">${expanded ? "收起 ▲" : "展开查看 / 拆出 ▼"}</span>
+        </div>
+        ${rowsHtml}
       </div>
     `;
   }
@@ -566,7 +581,14 @@
 
   function collapseAll() {
     state.expandedBooks.clear();
+    state.showEmbeddedSection = false;
+    state.showConflictsDetail = false;
     state.searchQuery = "";
+    render();
+  }
+
+  function toggleEmbeddedSection() {
+    state.showEmbeddedSection = !state.showEmbeddedSection;
     render();
   }
 
@@ -998,6 +1020,7 @@
     collapseAll,
     setSearchQuery,
     toggleConflictsDetail,
+    toggleEmbeddedSection,
     batchToggle,
     toggleSingleEntry,
     deleteEntry,

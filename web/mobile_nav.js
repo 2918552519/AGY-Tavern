@@ -78,6 +78,39 @@
         attributeFilter: ["class"],
       });
     }
+    // Auto-dismiss mobile slide-over drawers whenever any modal opens or a file picker triggers
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var t = muts[i].target;
+          if (
+            t &&
+            t.classList &&
+            t.classList.contains("open") &&
+            (t.classList.contains("modal-backdrop") || t.classList.contains("av-modal"))
+          ) {
+            close();
+            break;
+          }
+        }
+      }).observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
+    document.addEventListener("change", function (ev) {
+      if (ev.target && ev.target.tagName === "INPUT" && ev.target.type === "file") {
+        close();
+      }
+    }, true);
+    document.addEventListener("click", function (ev) {
+      if (window.innerWidth > 1100) return;
+      var el = ev.target;
+      if (el && el.tagName === "INPUT" && el.type === "file") {
+        close();
+      }
+    }, true);
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape") close();
     });

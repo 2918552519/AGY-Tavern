@@ -118,3 +118,178 @@ async function startApiNovelDistill(novelId) {
     toast(isAbort ? "已停止蒸馏" : `❌ 蒸馏失败：${err.message || err}`);
   }
 }
+
+async function startDirectReadWorld(novelId, useLightLlm) {
+  if (NOVEL_DISTILLING) return toast("正在处理小说，请稍候…");
+  const apiModeOn = typeof isApiMode === "function" && isApiMode();
+  const useAgyLight = Boolean(useLightLlm) && !apiModeOn;
+  if (useLightLlm && apiModeOn) {
+    const prof = typeof getActiveApiProfile === "function" ? getActiveApiProfile() : null;
+    const localFree = typeof isLocalNoKeyProfile === "function" ? isLocalNoKeyProfile(prof) : (prof && prof.id === "ollama_local");
+    if (!prof || !prof.model || (!prof.has_key && !localFree)) {
+      toast("API 模式下 10% 超轻预蒸需要先配置模型与 API Key（也可切回反重力模式一键复制指令，或直接点「0-Token 秒速直读」！）");
+      return;
+    }
+  }
+
+  const playerRole = document.getElementById("nvRole")?.value || "";
+  const extraNote = document.getElementById("nvNote")?.value || "";
+  const targetChars = Number(document.getElementById("nvDrChars")?.value || 12000);
+  const box = document.getElementById("nvDistillBox");
+  NOVEL_DISTILLING = true;
+  if (box) {
+    box.style.display = "block";
+    box.innerHTML = `<strong>${useAgyLight ? "🌌 正在切幕并生成「反重力 10% 超轻预蒸」精炼指令…" : (useLightLlm ? "✨ 正在执行 10% 超轻预蒸（仅提炼防 OOC 总纲与伏笔红线）…" : "🚀 正在纯 Python 毫秒切幕并构建 0-Token 极速直读世界线…")}</strong>`;
+  }
+  try {
+    const res = await api("/api/novel/direct_read_create", {
+      novel_id: novelId,
+      target_chars_per_act: targetChars,
+      player_role: playerRole,
+      extra_note: extraNote,
+      use_light_llm: Boolean(useLightLlm && apiModeOn),
+      build_agy_prompt: useAgyLight,
+    });
+    NOVEL_DISTILLING = false;
+    if (useAgyLight && res.agy_prompt && typeof _copyText === "function") {
+      await _copyText(res.agy_prompt).catch(() => {});
+    }
+    if (typeof refresh === "function") await refresh(true).catch(() => {});
+    if (useAgyLight && res.agy_prompt) {
+      window._LAST_DR_AGY_PROMPT = res.agy_prompt;
+      const msg = `已生成完整五件套骨架（导演卡 + 总纲世界书 + ${res.acts_count}幕剧本 + 主角人设 + 专属文风）并复制「🌌 反重力 10% 超轻预蒸指令」到剪贴板！去对话窗口 Ctrl+V 回车即可 1 轮精修完毕！`;
+      toast(`📋 ${msg}`, 6000);
+      const freshBox = document.getElementById("nvDistillBox");
+      if (freshBox) {
+        freshBox.style.display = "block";
+        freshBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="color:var(--green);">📋 ${esc(msg)}</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm" onclick="if(window._LAST_DR_AGY_PROMPT && typeof _copyText==='function'){_copyText(window._LAST_DR_AGY_PROMPT);toast('已重新复制反重力 10% 预蒸指令');}">📋 重新复制指令</button>
+              ${res.scenario_id ? `<button class="btn sm primary" onclick="startScenario('${escJs(res.scenario_id)}')">▶ 先直接开玩</button>` : ""}
+            </div>
+          </div>
+        `;
+      }
+      return;
+    }
+    const modeTag = res.mode === "light_llm" ? "10% 超轻预蒸 + 90% 边跑边蒸" : "0-Token 纯直读边跑边蒸";
+    const msg = `极速直读五件套就绪（${modeTag}）：全书 ${res.chapters_count} 章已切为 ${res.acts_count} 幕，已自动生成专属主角人设与原著文风预设！`;
+    toast(`⚡ ${msg}`, 5000);
+    const freshBox = document.getElementById("nvDistillBox");
+    if (freshBox) {
+      freshBox.style.display = "block";
+      freshBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="color:var(--green);">⚡ ${esc(msg)}</strong>
+          ${res.scenario_id ? `<button class="btn sm primary" onclick="startScenario('${escJs(res.scenario_id)}')">▶ 立即极速直读开局</button>` : ""}
+        </div>
+      `;
+    }
+  } catch (err) {
+    NOVEL_DISTILLING = false;
+    toast(`❌ 极速直读建局失败：${err.message || err}`);
+    if (box) box.innerHTML = `<strong style="color:var(--red);">❌ 极速直读建局失败：${esc(err.message || err)}</strong>`;
+  }
+}
+
+async function archiveEarlyFloorsDossier() {
+  const _d = (typeof DATA !== "undefined" && DATA) ? DATA : window.DATA;
+  const sess = _d && _d.active_session;
+  if (!sess) return toast("当前没有激活会话");
+  const total = (sess.messages || []).length;
+  const keepDefault = total > 80 ? 40 : 24;
+  const rawKeep = prompt(
+    `当前会话共 ${total} 楼。\n将把早期未归档楼层浓缩沉淀为「📜 活存档回忆录」卷宗词条（原楼层 100% 保留不删除）。\n\n请输入希望在下方保持直显的最近楼层数：`,
+    String(keepDefault)
+  );
+  if (rawKeep === null) return;
+  const keepRecent = Math.max(6, Number(rawKeep) || keepDefault);
+  try {
+    const res = await api("/api/session/archive_dossier", {
+      session_id: sess.id,
+      keep_recent: keepRecent,
+    });
+    toast(`📚 已归档 ${res.label}（共 ${res.archived_count} 楼）进活存档回忆录世界书，长对话更省流更流畅！`, 4800);
+    if (typeof refresh === "function") await refresh(true);
+  } catch (err) {
+    toast(`归档提示：${err.message || err}`);
+  }
+}
+
+let MICRO_DISTILLING = false;
+const _AUTO_MICRO_TRIED = new Set();
+
+async function microDistillCurrentAct(force = false, opts = {}) {
+  const silent = Boolean(opts && opts.silent);
+  if (MICRO_DISTILLING) {
+    if (!silent) toast("正在微蒸馏当前幕，请稍候…");
+    return null;
+  }
+  const _d = (typeof DATA !== "undefined" && DATA) ? DATA : window.DATA;
+  const sess = _d && _d.active_session;
+  const sc = sess && sess.scenario;
+  if (!sess || !sc || !Array.isArray(sc.acts)) {
+    if (!silent) toast("当前会话未绑定直读剧本");
+    return null;
+  }
+  const activeAct = sc.acts.find(a => a && a.status === "active");
+  if (!activeAct) {
+    if (!silent) toast("当前没有进行中的幕");
+    return null;
+  }
+  const actId = opts.actId || activeAct.id || "";
+  if (typeof getActiveApiProfile === "function") {
+    const prof = getActiveApiProfile();
+    const localFree = typeof isLocalNoKeyProfile === "function" ? isLocalNoKeyProfile(prof) : (prof && prof.id === "ollama_local");
+    if (!prof || !prof.model || (!prof.has_key && !localFree)) {
+      if (!silent) toast("单幕微蒸馏需要先在「🔌 API 接入」配置模型（未配置时可继续纯直读游玩）");
+      return null;
+    }
+  }
+  MICRO_DISTILLING = true;
+  if (!silent) {
+    toast(force ? `🔄 正在重新微蒸馏「${activeAct.title}」…` : `✨ 正在微蒸馏「${activeAct.title}」（自适应蝴蝶效应 + 增量沉淀世界书）…`, 4000);
+  }
+  try {
+    const res = await api("/api/novel/micro_distill_act", {
+      session_id: sess.id,
+      act_id: actId,
+      force: Boolean(force),
+    });
+    MICRO_DISTILLING = false;
+    if (res && res.ok && !res.skipped) {
+      const ops = res.lore_ops_applied || {};
+      const addN = Number(ops.added || 0);
+      const updN = Number(ops.updated || 0);
+      const loreMsg = (addN || updN) ? `，世界书 +${addN} 新增 / ${updN} 更新` : "";
+      toast(`✨ 本幕「${res.act_title || activeAct.title}」微蒸馏完成${loreMsg}（已写入剧本持久化）`, 4200);
+      if (typeof refresh === "function") await refresh(true).catch(() => {});
+    } else if (res && res.fallback && !silent) {
+      toast(res.error || "微蒸馏暂未完成，已静默降级为纯直读，可随时重试", 4500);
+    }
+    return res;
+  } catch (err) {
+    MICRO_DISTILLING = false;
+    if (!silent) toast(`微蒸馏已静默降级：${err.message || err}`);
+    return null;
+  }
+}
+
+function maybeAutoMicroDistill(sess) {
+  if (!sess || !sess.scenario || MICRO_DISTILLING) return;
+  const sc = sess.scenario;
+  if (!sc.direct_read_mode) return;
+  const activeAct = (sc.acts || []).find(a => a && a.status === "active");
+  if (!activeAct || activeAct.micro_distilled || activeAct.micro_distill_status === "fallback") return;
+  const key = `${sess.id}:${activeAct.id || activeAct.title}`;
+  if (_AUTO_MICRO_TRIED.has(key)) return;
+  if (typeof getActiveApiProfile === "function") {
+    const prof = getActiveApiProfile();
+    const localFree = typeof isLocalNoKeyProfile === "function" ? isLocalNoKeyProfile(prof) : (prof && prof.id === "ollama_local");
+    if (!prof || !prof.model || (!prof.has_key && !localFree)) return;
+  }
+  _AUTO_MICRO_TRIED.add(key);
+  microDistillCurrentAct(false, { silent: true, actId: activeAct.id }).catch(() => {});
+}

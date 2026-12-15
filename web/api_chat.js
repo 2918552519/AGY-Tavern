@@ -307,6 +307,9 @@ function renderRichProse(raw) {
   // Supports simulated Phone / PRTS Terminal group chat cards with zero system_prompt change
   let src = String(raw || "");
   if (!src) return "";
+  if (window.StNativeUI && typeof window.StNativeUI.applySafeRegexScripts === "function") {
+    src = window.StNativeUI.applySafeRegexScripts(src);
+  }
 
   const eraFolds = [];
   src = src
@@ -471,8 +474,8 @@ function renderApiActionDock(dock, sess) {
   }
   const cacheBadge = effCache && effCache.prompt_tokens > 0
     ? (effCache.cached_tokens > 0
-        ? `<span class="tag green" title="最近一轮输入 ${effCache.prompt_tokens} tokens：缓存命中 ${effCache.cached_tokens}t，未命中 ${effCache.miss_tokens}t">⚡ 缓存 ${effCache.pct}%</span>`
-        : `<span class="tag" style="color:var(--text-muted);" title="本轮为首轮冷启动，已写入前缀缓存 ${effCache.prompt_tokens} tokens，下一轮起命中缓存">🧊 冷启动</span>`)
+        ? `<span class="tag green" style="cursor:pointer;" onclick="if(typeof openPromptInspectorModal==='function') openPromptInspectorModal()" title="点击打开上下文与缓存透视镜｜最近一轮输入 ${effCache.prompt_tokens}t：缓存命中 ${effCache.cached_tokens}t，未命中 ${effCache.miss_tokens}t">⚡ 缓存 ${effCache.pct}%</span>`
+        : `<span class="tag" style="color:var(--text-muted);cursor:pointer;" onclick="if(typeof openPromptInspectorModal==='function') openPromptInspectorModal()" title="点击打开上下文与缓存透视镜｜本轮冷启动，已写入前缀缓存 ${effCache.prompt_tokens} tokens">🧊 冷启动</span>`)
     : "";
 
   const lenShortMap = { short: "紧凑", standard: "标准", long: "长篇" };
@@ -502,9 +505,19 @@ function renderApiActionDock(dock, sess) {
     </div>
   ` : "";
 
+  const qrBarHtml = window.StNativeUI && typeof window.StNativeUI.renderQuickRepliesBarHtml === "function"
+    ? window.StNativeUI.renderQuickRepliesBarHtml(API_STREAMING)
+    : "";
+  const guidedBarHtml = window.StNativeUI && typeof window.StNativeUI.renderGuidedBarHtml === "function"
+    ? window.StNativeUI.renderGuidedBarHtml(API_STREAMING)
+    : "";
+  const guidedActive = window.StNativeUI && typeof window.StNativeUI.hasGuidedText === "function" && window.StNativeUI.hasGuidedText();
+
   dock.innerHTML = `
     <div class="api-composer">
       ${rescuedHtml}
+      ${qrBarHtml}
+      ${guidedBarHtml}
       <div class="api-composer-box">
         <textarea id="apiChatInput" rows="2" ${API_STREAMING ? "disabled" : ""} placeholder="输入你的台词、动作或剧情推进（Enter 直接发送，Shift+Enter 换行）..." onkeydown="handleApiInputKey(event)">${esc(prevDraft)}</textarea>
         ${API_STREAMING
@@ -519,6 +532,8 @@ function renderApiActionDock(dock, sess) {
           ${sess.dice_enabled ? `<span class="tag accent" title="已开启后台自动掷骰检定">🎲 掷骰:开</span>` : ""}
         </div>
         <div class="api-bar-right">
+          <button class="btn sm${guidedActive ? " primary" : ""}" ${API_STREAMING ? "disabled" : ""} title="本轮临时导演指令（用完即焚 · 仅注入尾部动态区，不污染前缀缓存）" onclick="if(window.StNativeUI) window.StNativeUI.toggleGuidedBar()">🎯 临时指令</button>
+          <button class="btn sm" ${API_STREAMING ? "disabled" : ""} title="打开轻量上下文与缓存透视镜（只读查看各区块 Token 与触发词条）" onclick="if(typeof openPromptInspectorModal==='function') openPromptInspectorModal()">🔍 透视</button>
           <button class="btn sm" ${API_STREAMING ? "disabled" : ""} title="一键收尾当前闲聊并推动时间/场景向前演进" onclick="sendApiAdvanceScene()">⏩ 推进</button>
           <div class="api-tune-wrap">
             <button type="button" id="apiTuneBtn" class="btn sm${tuneBtnActive ? " primary" : ""}" title="快速调整本轮正文篇幅与模型思考深度" onclick="toggleApiTunePopover(event)">${esc(tuneBtnLabel)}</button>
@@ -735,6 +750,9 @@ async function sendApiMessage(overrideText = null, asSwipe = false) {
   }
 
   if (inp && overrideText === null) inp.value = "";
+  const guidedInstruction = (window.StNativeUI && typeof window.StNativeUI.consumeGuidedText === "function")
+    ? window.StNativeUI.consumeGuidedText()
+    : "";
   _bindApiScrollListener();
   API_AUTO_SCROLL = true;
   API_STREAMING = true;
@@ -766,6 +784,7 @@ async function sendApiMessage(overrideText = null, asSwipe = false) {
         as_swipe: Boolean(asSwipe),
         profile_id: prof.id,
         length_mode: API_LENGTH_MODE || "",
+        guided_instruction: guidedInstruction,
       },
       ev => {
         if (ev.type === "dice") {

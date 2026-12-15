@@ -1,4 +1,5 @@
 let DATA = null;
+window.DATA = null;
 let ACTIVE_TAB = "stage";
 let CODEX_SUBTAB = "player";
 let SELECTED_NOVEL_ID = null;
@@ -108,8 +109,15 @@ async function api(url, body = null) {
   return json;
 }
 
-function openModal(id) { document.getElementById(id).classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function openModal(id) {
+  if (window.MobileNav && typeof window.MobileNav.close === "function") window.MobileNav.close();
+  const el = document.getElementById(id);
+  if (el) el.classList.add("open");
+}
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("open");
+}
 
 async function refresh(force = false) {
   if (!force && (document.visibilityState === "hidden" || IS_REFRESHING || isUserBusyEditing())) return;
@@ -130,6 +138,7 @@ async function refresh(force = false) {
     if (!force && (h === LAST_HASH || isUserBusyEditing())) return;
     LAST_HASH = h;
     DATA = snap;
+    window.DATA = DATA;
     renderAll();
   } catch (e) {
     console.error(e);
@@ -234,6 +243,7 @@ function renderAll(opts = {}) {
   if (typeof syncOpenAvatarStudioPreview === "function") syncOpenAvatarStudioPreview();
   if (typeof maybeAutoReadLatestFloor === "function") maybeAutoReadLatestFloor(DATA.active_session);
   if (typeof maybeAutoStartOnboarding === "function") maybeAutoStartOnboarding();
+  if (typeof maybeAutoMicroDistill === "function") maybeAutoMicroDistill(DATA.active_session);
 }
 
 function renderTopbar() {
@@ -272,7 +282,15 @@ function renderTopbar() {
         <div class="topbar-tools-group">
           <button class="btn sm ${typeof isVnStageMode === "function" && isVnStageMode() ? "primary" : ""}" title="在「📜 小说卷轴模式」与「🎮 Galgame 视觉舞台模式」间无损一键切换（共用同一份存档）" onclick="if(typeof toggleStageDisplayMode==='function') toggleStageDisplayMode()">${typeof isVnStageMode === "function" && isVnStageMode() ? "📜 卷轴" : "🎮 Galgame"}</button>
           <button class="btn sm ${sess.dice_enabled ? "primary" : ""}" title="控制后台引擎是否开启自动 d100 掷骰检定（默认关闭；开启后由 AI 在后台自动投骰并公示结果）" onclick="toggleDiceMode(${!sess.dice_enabled})">🎲 掷骰:${sess.dice_enabled ? "开" : "关"}</button>
+          ${(() => {
+            const _sc = sess.scenario;
+            const _act = _sc && Array.isArray(_sc.acts) ? _sc.acts.find(a => a && a.status === "active") : null;
+            if (!_act || (!(_sc && _sc.direct_read_mode) && !sess.chapter_grounding_novel)) return "";
+            const done = Boolean(_act.micro_distilled);
+            return `<button class="btn sm ${done ? "" : "primary"}" title="${done ? "重新按当前蝴蝶效应微蒸馏本幕并更新世界书" : "一键微蒸馏当前幕：自适应蝴蝶效应、提炼节拍并增量沉淀世界书"}" onclick="if(typeof microDistillCurrentAct==='function') microDistillCurrentAct(${done})">${done ? "🔄 重蒸本幕" : "✨ 微蒸本幕"}</button>`;
+          })()}
           <button class="btn sm" title="管理全局与本世界长期导演准则" onclick="switchTab('directives')">📌 规则(${sess.active_directive_count ?? 0})</button>
+          <button class="btn sm" title="切换剧场正文阅读字号（紧凑 / 标准 / 大号 / 超大）" onclick="if(typeof cycleReadingFontSize==='function') cycleReadingFontSize()">🅰️ 字号</button>
           <button class="btn sm" title="将当前分支导出为离线精装 HTML 电子书或 Markdown 书稿" onclick="openBookExportModal()">📖 导出书</button>
         </div>
       </div>
@@ -353,10 +371,21 @@ function renderStage(opts = {}) {
     ? (allMsgs.length - WINDOW_SIZE)
     : 0;
   const msgs = hiddenCount > 0 ? allMsgs.slice(hiddenCount) : allMsgs;
+  const dossiers = Array.isArray(sess.archived_dossiers) ? sess.archived_dossiers : [];
+  const archivedCount = allMsgs.filter(m => Boolean(m.archived_dossier_id)).length;
+  const dossierBtnHtml = allMsgs.length > 26
+    ? `<button class="btn sm" title="将早期旧楼层一键浓缩为回忆录世界书卷宗（原楼层100%保留不删除）" onclick="if(typeof archiveEarlyFloorsDossier==='function') archiveEarlyFloorsDossier()">📚 早期楼层卷宗归档${dossiers.length ? `（已归 ${dossiers.length} 卷）` : ""}</button>`
+    : "";
   const expandBar = hiddenCount > 0
-    ? `<div style="display:flex;justify-content:center;margin-bottom:10px;"><button class="btn sm" onclick="STAGE_SHOW_ALL_FLOORS=true;renderStage({preserveScroll:true});">📜 展开更早的 ${hiddenCount} 楼剧情（共 ${allMsgs.length} 楼）</button></div>`
-    : (STAGE_SHOW_ALL_FLOORS && allMsgs.length > WINDOW_SIZE + 5
-      ? `<div style="display:flex;justify-content:center;margin-bottom:10px;"><button class="btn sm" onclick="STAGE_SHOW_ALL_FLOORS=false;renderStage({preserveScroll:true});">🔼 折叠早期楼层（仅显示最近 ${WINDOW_SIZE} 楼以提速）</button></div>`
+    ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn sm" onclick="STAGE_SHOW_ALL_FLOORS=true;renderStage({preserveScroll:true});">📜 展开更早的 ${hiddenCount} 楼剧情（共 ${allMsgs.length} 楼${archivedCount ? ` · 含 ${archivedCount} 楼已归卷宗` : ""}）</button>
+        ${dossierBtnHtml}
+      </div>`
+    : ((STAGE_SHOW_ALL_FLOORS && allMsgs.length > WINDOW_SIZE + 5) || dossierBtnHtml
+      ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          ${STAGE_SHOW_ALL_FLOORS && allMsgs.length > WINDOW_SIZE + 5 ? `<button class="btn sm" onclick="STAGE_SHOW_ALL_FLOORS=false;renderStage({preserveScroll:true});">🔼 折叠早期楼层（仅显示最近 ${WINDOW_SIZE} 楼以提速）</button>` : ""}
+          ${dossierBtnHtml}
+        </div>`
       : "");
   body.innerHTML = `
     <div class="chat-feed">
@@ -486,7 +515,9 @@ function renderStage(opts = {}) {
               : `<div class="msg-body">${
                   (!String(m.content || "").trim() && m.role === "assistant" && m.summary_only && !apiOnNow)
                     ? `<span class="meta-text">（反重力正在输出本幕正文，完成后自动无损同步…）</span>`
-                    : (m.role === "assistant" && typeof renderRichProse === "function" ? renderRichProse(m.content) : esc(m.content))
+                    : (!String(m.content || "").trim() && m.role === "assistant"
+                        ? `<span class="meta-text">（该楼层正文为空，可能是此前模型安全拦截或输出中断导致，可点击「✏️ 编辑」补录或「⏪ 回溯」重新生成）</span>`
+                        : (m.role === "assistant" && typeof renderRichProse === "function" ? renderRichProse(m.content) : esc(m.content)))
                 }</div>`}
             ${m.act_clear && typeof renderActClearBanner === "function" ? renderActClearBanner(m.act_clear) : ""}
             ${inlineChoicesHtml}
@@ -877,10 +908,17 @@ function renderInspector(opts = {}) {
           const stStyle = a.status === "active"
             ? "background:rgba(155,135,245,0.16);border:1px solid var(--accent);color:var(--text);"
             : (a.status === "done" ? "opacity:0.65;text-decoration:line-through;color:var(--text-muted);" : "color:var(--text-muted);");
+          const canMicro = a.status === "active" && Boolean(sc.direct_read_mode || grNovel);
+          const isMicro = Boolean(a.micro_distilled);
+          const beats = Array.isArray(a.key_beats) ? a.key_beats.filter(Boolean) : [];
           return `
             <div style="padding:5px 7px;border-radius:7px;font-size:11.5px;${stStyle}">
-              <div><strong>${stIcon} ${esc(a.title)}</strong></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <strong>${stIcon} ${esc(a.title)}${isMicro ? ` <span style="font-size:10px;color:var(--green);font-weight:normal;">✨已微蒸</span>` : ""}</strong>
+                ${canMicro ? `<button class="btn sm" style="padding:1px 6px;font-size:10.5px;flex-shrink:0;" title="${isMicro ? "重新按最新蝴蝶效应微蒸馏本幕" : "一键微蒸馏本幕并增量更新世界书"}" onclick="if(typeof microDistillCurrentAct==='function') microDistillCurrentAct(${isMicro}, {actId:'${escJs(a.id || "")}'})">${isMicro ? "🔄 重蒸" : "✨ 微蒸"}</button>` : ""}
+              </div>
               ${a.status === "active" && a.goal ? `<div style="font-size:11px;color:var(--text-body);margin-top:2px;">目标：${esc(a.goal)}</div>` : ""}
+              ${a.status === "active" && beats.length ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">节拍：${esc(beats.slice(0, 3).join(" → "))}</div>` : ""}
             </div>
           `;
         }).join("")}
@@ -969,6 +1007,16 @@ function renderInspector(opts = {}) {
       <button class="btn sm" onclick="runMemoryRecall()">回捞</button>
     </div>
     <div id="memRecallResult" style="margin-top:6px;"></div>
+    ${(() => {
+      const mCnt = (sess.messages || []).length;
+      const dList = Array.isArray(sess.archived_dossiers) ? sess.archived_dossiers : [];
+      return `
+        <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:var(--text-muted);">📚 长团卷宗 · 当前 ${mCnt} 楼${dList.length ? ` · 已归 ${dList.length} 卷` : ""}</span>
+          <button class="btn sm ${mCnt > 26 ? "primary" : ""}" style="font-size:11.5px;" title="将早期旧楼层一键浓缩为回忆录世界书卷宗（原楼层100%保留不删除）" onclick="if(typeof archiveEarlyFloorsDossier==='function') archiveEarlyFloorsDossier()">📚 卷宗归档</button>
+        </div>
+      `;
+    })()}
   `;
 
   panels.codex = `
@@ -1554,12 +1602,12 @@ function renderNovels() {
   if (!novels.length) {
     body.innerHTML = `
       <div class="empty-state">
-        <h2>📚 小说蒸馏工坊还是空的喔～</h2>
+        <h2>🚀 小说极速直读 & 蒸馏工坊</h2>
         <p>
-          直接把任何原创小说或网文的 <strong>.epub / .docx / .txt / .md / .html 文件</strong>拖到左下角（或点击下方按钮）！<br/>
-          本地 Python 会以 <strong>0 Token</strong> 自动解决 GBK/UTF-8 编码乱码、按章切分并估算字数与 Token；你可以按卷分批勾选（如先蒸馏前 20 章，玩到后面再增量追加），一键生成指令发给 Antigravity 自动产出 <strong>世界卡 + 世界书 + 主线剧本 + 玩家人设</strong>！
+          拖入任意原创小说或网文的 <strong>.epub / .docx / .txt / .md / .html 文件</strong>，即可体验 v0.6.0 全新 <strong>⚡ 极速直读模式（边跑边蒸）</strong>：<br/>
+          <strong>0-Token 毫秒整章切幕</strong>（或 10% 超轻预蒸防 OOC 总纲）→ 进幕直喂 14,000 字原著吃满语感 → 换幕自动卸载旧原文并沉淀活回忆世界书，全程附带 <strong>0-Token 后期重戏人物伏笔雷达</strong>！
         </p>
-        <button class="btn primary" onclick="document.getElementById('fileInput').click()">📥 选择或拖入 .txt 小说</button>
+        <button class="btn primary" onclick="document.getElementById('fileInput').click()">📥 导入小说并秒开极速直读</button>
       </div>
     `;
     return;
@@ -1578,6 +1626,32 @@ function renderNovels() {
 
   body.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(124,92,255,0.18),rgba(90,210,157,0.10));border:1px solid rgba(124,92,255,0.42);display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="tag accent" style="font-weight:700;">v0.6.0 主打</span>
+            <strong style="font-size:15px;">🚀 极速直读模式（边跑边蒸 · 免繁重逐章预蒸）</strong>
+          </div>
+          <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
+            每幕目标字数
+            <select id="nvDrChars" style="padding:3px 8px;font-size:12px;">
+              <option value="9000">9,000 字</option>
+              <option value="12000" selected>12,000 字（推荐）</option>
+              <option value="15000">15,000 字</option>
+            </select>
+          </label>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-body);line-height:1.55;">
+          当前选中 <strong>《${esc(cur.title)}》</strong>（${totalCh} 章 · ${(cur.total_chars / 10000).toFixed(1)} 万字）：纯 Python 毫秒切幕，进幕直喂原著原文吃满语感，换幕自动卸载旧原文并沉淀「活回忆世界书」，全程开启 <strong>0-Token 后期重戏人物伏笔雷达</strong>！
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn primary" style="flex:1 1 200px;justify-content:center;padding:10px 16px;font-size:13.5px;" onclick="startDirectReadWorld('${escJs(cur.id)}', false)">🚀 0-Token 秒速直读建局（1 秒开玩）</button>
+          <button class="btn" style="flex:1 1 200px;justify-content:center;padding:10px 16px;font-size:13.5px;border-color:rgba(124,92,255,0.45);" onclick="startDirectReadWorld('${escJs(cur.id)}', true)">✨ 10% 超轻预蒸 + 90% 边跑边蒸</button>
+          <button class="btn sm" onclick="document.getElementById('fileInput').click()">📥 再导入新小说</button>
+        </div>
+        <div id="nvDistillBox" style="display:none;padding:9px 11px;border-radius:9px;background:rgba(90,210,157,0.10);border:1px solid rgba(90,210,157,0.4);font-size:12px;"></div>
+      </div>
+
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         ${novels.map(n => `
           <div class="codex-subtab ${n.id === cur.id ? "active" : ""}" style="display:inline-flex;align-items:center;gap:8px;" onclick="SELECTED_NOVEL_ID='${escJs(n.id)}';NOVEL_CHAPTER_PAGE=1;renderNovels()">
@@ -1635,10 +1709,9 @@ function renderNovels() {
             ${typeof isApiMode === "function" && isApiMode()
               ? `
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn primary" style="flex:1;justify-content:center;padding:9px 14px;" onclick="startApiNovelDistill('${escJs(cur.id)}')">⚡ 用当前 API 一键自动蒸馏四件套</button>
+                  <button class="btn primary" style="flex:1;justify-content:center;padding:9px 14px;" onclick="startApiNovelDistill('${escJs(cur.id)}')">⚡ 传统逐章精蒸四件套</button>
                   <button class="btn" style="padding:9px 12px;" onclick="prepareAndCopyDistill('${escJs(cur.id)}')" title="复制切片指令给 Antigravity">📋 复制指令</button>
                 </div>
-                <div id="nvDistillBox" style="display:none;padding:9px 11px;border-radius:9px;background:rgba(90,210,157,0.08);border:1px solid rgba(90,210,157,0.35);font-size:12px;"></div>
               `
               : `<button class="btn primary" style="justify-content:center;padding:9px 14px;" onclick="prepareAndCopyDistill('${escJs(cur.id)}')">📋 生成精炼切片并复制蒸馏指令（发往反重力）</button>`}
           </div>
@@ -1731,13 +1804,20 @@ function renderScenarios() {
   const body = document.getElementById("viewBody");
   const scenarios = DATA.scenarios || [];
   const charMap = Object.fromEntries((DATA.characters || []).map(c => [c.id, c.name]));
+  const qgScenHtml = window.QuickGenUI && typeof window.QuickGenUI.renderQuickGenBannerHtml === "function"
+    ? window.QuickGenUI.renderQuickGenBannerHtml("scenario")
+    : "";
   if (!scenarios.length) {
-    body.innerHTML = `<div class="empty-state"><h2>还没有剧本喔～</h2><p style="margin-bottom:14px;">点击右上角「＋ 创建自定义剧本」即可打造你的专属主线故事！</p></div>`;
+    body.innerHTML = `${qgScenHtml}<div class="empty-state"><h2>还没有剧本喔～</h2><p style="margin-bottom:14px;">在上方输入一句话让 AI 生成知名 IP 剧本，或点击右上角「＋ 创建自定义剧本」！</p></div>`;
     return;
   }
   body.innerHTML = `
-    <div class="panel-box" style="margin-bottom:14px;font-size:12.5px;color:var(--text-muted);">
-      📜 <strong style="color:var(--text);">章节剧本导演模式：</strong>严格按照剧本章节一幕一幕推进（支持从任意章节切入，或从序章一路连载通关！），沿途首次登场的核心人物与对手会自动收录进右侧「👥 邂逅人物图鉴」。也可以随时创建或通过小说工坊蒸馏更多主线与番外剧本！
+    ${qgScenHtml}
+    <div class="panel-box" style="margin-bottom:14px;font-size:12.5px;color:var(--text-muted);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="flex:1 1 320px;">
+        📜 <strong style="color:var(--text);">章节剧本导演模式：</strong>按剧本章节一幕一幕推进（支持从任意章节切入或顺序连载通关），沿途首次登场的人物会自动收录进右侧「👥 邂逅人物图鉴」。
+      </div>
+      <button class="btn sm primary" style="flex-shrink:0;" onclick="switchTab('novels')">🚀 从小说秒开极速直读</button>
     </div>
     <div class="card-grid">
       ${scenarios.map(sc => {
@@ -1747,23 +1827,30 @@ function renderScenarios() {
         return `
           <div class="char-tile">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
+              <div style="min-width:0;">
                 <div style="font-weight:700;font-size:15px;">📜 ${esc(sc.name)}</div>
                 <div style="font-size:11.5px;color:var(--text-muted);">${esc(sc.world || "通用世界观")} · 领衔：${esc(charMap[sc.recommended_char] || sc.recommended_char || "默认")}</div>
               </div>
-              <span class="tag ${cat === "主线" ? "gold" : "accent"}">${esc(cat)} · ${acts.length}章</span>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;">
+                ${sc.direct_read_mode ? `<span class="tag accent">⚡ 极速直读</span>` : ""}
+                <span class="tag ${cat === "主线" ? "gold" : "accent"}">${esc(cat)} · ${acts.length}章</span>
+              </div>
             </div>
-            <div style="font-size:12.5px;color:var(--text-body);line-height:1.55;">${esc(sc.summary || "")}</div>
+            <div style="font-size:12.5px;color:var(--text-body);line-height:1.55;">${esc(sc.summary || sc.description || "")}</div>
             <div style="display:flex;flex-direction:column;gap:3px;max-height:145px;overflow-y:auto;background:var(--bg-sub);border:1px solid var(--border);border-radius:8px;padding:7px 9px;">
               <div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:2px;">章节目录（顺序连载，自动收录沿途登场人物）</div>
               ${acts.map(a => `<div style="font-size:11.5px;color:var(--text-muted);">${esc(a.title)}</div>`).join("")}
             </div>
-            <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;align-items:center;">
-              <select id="scStartAct_${esc(sc.id)}" style="flex:1;min-width:0;" title="选择起始章节">${actOpts}</select>
-              <button class="btn primary" style="flex-shrink:0;" onclick="startScenario('${escJs(sc.id)}')">▶ 开始主线</button>
-              ${window.ScenarioEditorUI && typeof window.ScenarioEditorUI.renderCardActionsHtml === "function" ? window.ScenarioEditorUI.renderCardActionsHtml(sc) : ""}
-              <button class="btn sm" style="flex-shrink:0;" title="一键打包导出为 .agypack.zip 世界线整合包（含关联角色/世界书/人设/规则）" onclick="exportWorldPack('${escJs(sc.id)}')">📦</button>
-              <button class="btn sm danger" style="flex-shrink:0;" title="删除剧本" onclick="deleteScenarioItem('${escJs(sc.id)}','${escJs(sc.name)}')">🗑️</button>
+            <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:6px;">
+              <select id="scStartAct_${esc(sc.id)}" style="width:100%;min-width:0;" title="选择起始章节">${actOpts}</select>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <button class="btn primary" style="flex:1 1 112px;justify-content:center;" onclick="startScenario('${escJs(sc.id)}')">▶ 开始主线</button>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  ${window.ScenarioEditorUI && typeof window.ScenarioEditorUI.renderCardActionsHtml === "function" ? window.ScenarioEditorUI.renderCardActionsHtml(sc) : ""}
+                  <button class="btn sm" style="flex-shrink:0;" title="一键打包导出为 .agypack.zip 世界线整合包（含关联角色/世界书/人设/规则）" onclick="exportWorldPack('${escJs(sc.id)}')">📦</button>
+                  <button class="btn sm danger" style="flex-shrink:0;" title="删除剧本" onclick="deleteScenarioItem('${escJs(sc.id)}','${escJs(sc.name)}')">🗑️</button>
+                </div>
+              </div>
             </div>
           </div>
         `;
@@ -1848,15 +1935,20 @@ function renderCharacters() {
   const personas = DATA.personas || [];
   const activePid = DATA.config.active_persona || (personas[0] && personas[0].id) || "default_user";
   const pOpts = personas.map(p => `<option value="${esc(p.id)}" ${p.id === activePid ? "selected" : ""}>👤 ${esc(p.name)}${p.world ? ` · ${esc(p.world)}` : ""}</option>`).join("");
+  const qgCharHtml = window.QuickGenUI && typeof window.QuickGenUI.renderQuickGenBannerHtml === "function"
+    ? window.QuickGenUI.renderQuickGenBannerHtml("character")
+    : "";
   body.innerHTML = `
+    ${qgCharHtml}
     <div class="panel-box" style="margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
       <div style="font-size:12.5px;">
         <strong>开局身份（玩家人设卡）：</strong>
         <span style="color:var(--text-muted);">开局将自动采用所选人设卡及其绑定的世界书与文风预设</span>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="launchPersonaSel" onchange="selectPersona(this.value, false)">${pOpts}</select>
         <button class="btn sm" onclick="switchTab('settings')">管理人设卡</button>
+        <button class="btn sm primary" onclick="if(typeof openCharEditorModal==='function') openCharEditorModal(null)">➕ 新建角色卡</button>
       </div>
     </div>
     <div class="card-grid">
@@ -1886,14 +1978,20 @@ function renderCharacters() {
               ${(c.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}
               ${c.has_character_book ? `<span class="tag accent">📖 内嵌世界书</span>` : ""}
             </div>
-            <div id="gprev_${esc(c.id)}" style="font-size:11.5px;color:var(--text-body);line-height:1.5;background:var(--bg-sub);border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+            <div id="gprev_${esc(c.id)}" style="font-size:11.5px;color:var(--text-body);line-height:1.5;background:var(--bg-sub);border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;${gList.length > 1 ? "cursor:pointer;" : ""}" ${gList.length > 1 ? `title="点击可视化预览并挑选全部 ${gList.length} 条开场白" onclick="if(typeof openGreetingPickerModal==='function') openGreetingPickerModal('${escJs(c.id)}')"` : ""}>
               「${esc(firstPreview || "默认开场白")}」
             </div>
-            <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px;align-items:center;">
-              <select id="greet_${esc(c.id)}" style="flex:1;min-width:84px;" onchange="updateGreetPreview('${escJs(c.id)}', this.value)">${gOpts}</select>
-              <button class="btn primary" style="flex-shrink:0;" onclick="startWithChar('${escJs(c.id)}')">▶ 开局</button>
-              <button class="btn sm" style="flex-shrink:0;" title="导出 SillyTavern V2 PNG 角色卡图片" onclick="exportCharacterPng('${escJs(c.id)}')">🖼️</button>
-              <button class="btn sm danger" style="flex-shrink:0;" title="删除角色卡" onclick="deleteCharacterItem('${escJs(c.id)}','${escJs(c.name)}')">🗑️</button>
+            <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:4px;">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="greet_${esc(c.id)}" style="flex:1;min-width:0;" onchange="updateGreetPreview('${escJs(c.id)}', this.value)">${gOpts}</select>
+                ${gList.length > 1 ? `<button class="btn sm" style="flex-shrink:0;white-space:nowrap;" title="可视化预览全部 ${gList.length} 条开场白并一键开局" onclick="if(typeof openGreetingPickerModal==='function') openGreetingPickerModal('${escJs(c.id)}')">🎭 ${gList.length}条</button>` : ""}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="btn primary" style="flex:1;justify-content:center;min-width:0;" onclick="startWithChar('${escJs(c.id)}')">▶ 开局</button>
+                <button class="btn sm" style="flex-shrink:0;" title="自由编辑角色卡（名称/人设/多开场白/提示词）" onclick="if(typeof openCharEditorModal==='function') openCharEditorModal('${escJs(c.id)}')">✏️</button>
+                <button class="btn sm" style="flex-shrink:0;" title="导出 SillyTavern V2 PNG 角色卡图片" onclick="exportCharacterPng('${escJs(c.id)}')">🖼️</button>
+                <button class="btn sm danger" style="flex-shrink:0;" title="删除角色卡" onclick="deleteCharacterItem('${escJs(c.id)}','${escJs(c.name)}')">🗑️</button>
+              </div>
             </div>
           </div>
         `;
@@ -2002,9 +2100,11 @@ function renderSettings() {
   body.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:18px;">
       ${typeof renderThemeSettingsCard === "function" ? renderThemeSettingsCard() : ""}
+      ${typeof renderReadingFontSettingsCard === "function" ? renderReadingFontSettingsCard() : ""}
       ${typeof renderTtsSettingsCard === "function" ? renderTtsSettingsCard() : ""}
       ${typeof renderTimeSenseSettingsCard === "function" ? renderTimeSenseSettingsCard() : ""}
       ${typeof renderUpdaterSettingsCard === "function" ? renderUpdaterSettingsCard() : ""}
+      ${typeof renderBackupSettingsCard === "function" ? renderBackupSettingsCard() : ""}
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="font-size:14px;">👤 玩家人设卡库（可拥有多张人设卡，各自绑定不同世界书与预设）</h3>
@@ -2062,9 +2162,12 @@ function renderSettings() {
       </div>
 
       <div class="panel-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;"><span>✍️ 文风预设（Presets · 支持新建与自定义）</span></h3>
-          <button class="btn sm primary" onclick="openPresetModal(null)">＋ 新建自定义文风</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h3 style="margin:0;"><span>✍️ 文风预设（Presets · 支持新建与导入 ST 预设 JSON）</span></h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn sm" title="导入 SillyTavern 对话预设 JSON（自动提取文风段落、采样参数与纯文本正则）" onclick="if(typeof triggerImportStPreset==='function') triggerImportStPreset()">📥 导入 ST 预设 JSON</button>
+            <button class="btn sm primary" onclick="openPresetModal(null)">＋ 新建自定义文风</button>
+          </div>
         </div>
         ${(DATA.presets || []).map(p => `
           <div style="padding:10px 0;border-bottom:1px dashed var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
