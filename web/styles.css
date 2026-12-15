@@ -2368,7 +2368,9 @@ html.has-custom-bg .custom-bg-layer {
 }
 html.has-custom-bg .app-shell {
   position: relative;
-  z-index: 1;
+  /* Keep z-index: auto so #appShell paints above .custom-bg-layer (DOM order)
+     without trapping mobile slide-over drawers or fullscreen VN stage inside a z-index: 1 stacking context */
+  z-index: auto;
 }
 html.has-custom-bg .sidebar,
 html.has-custom-bg .inspector,
