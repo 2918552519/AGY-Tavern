@@ -522,6 +522,9 @@ html, body {
   padding: 3px 8px;
   font-size: 11.5px;
   height: 27px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar-sel.branch-sel { max-width: 150px; }
 .topbar-sel.persona-sel { max-width: 195px; min-width: 110px; }
@@ -4394,15 +4397,22 @@ html.has-custom-bg .msg-card.user {
     overflow-wrap: anywhere;
     word-break: break-word;
   }
-  .topbar {
-    padding: 6px 10px;
-    gap: 5px;
-  }
+  .topbar,
   .topbar.stage-topbar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    overflow: hidden;
     padding: 6px 10px;
     gap: 5px;
   }
   .topbar-row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     flex-wrap: wrap !important;
     overflow-x: visible;
     justify-content: space-between;
@@ -4410,6 +4420,10 @@ html.has-custom-bg .msg-card.user {
     padding-bottom: 1px;
   }
   .topbar-row.secondary {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     flex-wrap: nowrap !important;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -4424,14 +4438,16 @@ html.has-custom-bg .msg-card.user {
     display: none;
   }
   .topbar-title-group {
-    flex: 1 1 auto;
+    flex: 1 1 95px;
     min-width: 0;
+    max-width: 100%;
     flex-wrap: nowrap !important;
     gap: 4px;
   }
   .topbar-actions-group {
     flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     flex-wrap: wrap !important;
     gap: 4px;
     justify-content: flex-end;
@@ -4439,9 +4455,10 @@ html.has-custom-bg .msg-card.user {
   .topbar-actions-group .btn.sm {
     padding: 3px 6px;
     font-size: 11px;
+    white-space: nowrap;
   }
   .topbar-actions-group .branch-sel {
-    max-width: 96px;
+    max-width: 92px;
     font-size: 11px;
     padding: 2px 18px 2px 6px;
   }
@@ -4453,10 +4470,13 @@ html.has-custom-bg .msg-card.user {
   }
   .topbar-selects-group .topbar-sel {
     max-width: 112px;
+    min-width: 0;
     font-size: 11.5px;
   }
   .topbar-title {
-    max-width: 88px;
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: 13px;
   }
   .action-dock {
