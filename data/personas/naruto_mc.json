@@ -1,0 +1,16 @@
+{
+  "id": "naruto_mc",
+  "name": "木叶新锐忍者 / 漩涡鸣人（火影忍者）",
+  "world": "《火影忍者》· 五大国忍界",
+  "description": "木叶隐村第60届忍者学校毕业的年轻忍者（默认可扮演第七班成员或原创穿越木叶忍者，也可随时改名为漩涡鸣人、宇智波佐助或旗木卡卡西）。体内涌动着炽热的查克拉，怀抱守护同伴与开拓自我忍道的坚定信念。",
+  "default_lorebooks": [
+    "naruto_world"
+  ],
+  "default_preset": "literary_immersion",
+  "tags": [
+    "火影忍者",
+    "Naruto",
+    "木叶隐村",
+    "忍者"
+  ]
+}

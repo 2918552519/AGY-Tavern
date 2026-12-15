@@ -1,0 +1,16 @@
+{
+  "id": "onepiece_mc",
+  "name": "东海航海者 / 草帽一伙同行者（海贼王）",
+  "world": "《海贼王》· 四海与伟大航路",
+  "description": "怀揣梦想扬帆出海的年轻冒险者（可选择作为草帽海贼团同行伙伴、独立海贼船长、赏金猎人或海军新兵，也可随时改名为路飞或索隆）。身怀极佳的航海直觉与不断觉醒的霸气潜质，正准备在伟大航路刻下自己的传奇悬赏令。",
+  "default_lorebooks": [
+    "onepiece_world"
+  ],
+  "default_preset": "literary_immersion",
+  "tags": [
+    "海贼王",
+    "One Piece",
+    "伟大航路",
+    "航海冒险"
+  ]
+}
