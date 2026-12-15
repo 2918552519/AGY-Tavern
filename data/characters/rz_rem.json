@@ -21,8 +21,7 @@
     "鬼族"
   ],
   "linked_lorebooks": [
-    "rezero_self_distill_lore",
-    "rezero_world"
+    "rezero_self_distill_lore"
   ],
   "initial_state": {
     "time": "清晨 07:40",
