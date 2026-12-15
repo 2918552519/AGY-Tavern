@@ -1,3 +1,14 @@
+## ☁️ 个人云端部署说明（Fork 自原版 AGY-Tavern）
+
+本仓库直接 Fork 自上游开源项目 [qq836629074/AGY-Tavern](https://github.com/qq836629074/AGY-Tavern)（MIT License），仅增加了最小的云端运行补丁（`Dockerfile`、`.dockerignore` 与 `web_ui.py --cloud` 端口/同源 CSRF 适配），以实现 **关掉电脑也能在手机上直接运行** 且 **随时一键同步原作者最新更新**：
+
+- **部署平台**：**Railway**（免费档 · 已开启 **Serverless / 空闲自动休眠**，不打开网站时自动休眠不耗额度，休眠后首次打开等待数秒自动唤醒）
+- **在线访问地址**：https://ai-juben-production.up.railway.app/
+- **一键追更原作者新版本**：在 GitHub 本仓库页面点击 **`Sync fork`** 同步上游更新后，Railway 会自动检测 `main` 分支变动并重新构建上线！
+- **数据备份提醒**：免费云端容器在重部署或长期休眠重启后会重置临时磁盘，重要存档与角色卡/世界书请使用网页内置导出功能随时备份到本地。
+
+---
+
 <div align="center">
 
 <img src="web/app_icon.png" alt="AGY-Tavern Logo" width="84" />
