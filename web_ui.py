@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import mimetypes
+import os
 import re
 import ipaddress
 import secrets
@@ -261,6 +262,8 @@ ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 LAN_MODE_ENABLED: bool = False
 LAN_PIN_CODE: str = ""
 LAN_AUTH_TOKEN: str = ""
+CLOUD_MODE_ENABLED: bool = False
+CLOUD_ALLOWED_HOSTS: set[str] = set()
 
 
 def _is_private_lan_host(hostname: str) -> bool:
@@ -908,13 +911,20 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
             return True
         if LAN_MODE_ENABLED and _is_private_lan_host(hostname):
             return True
+        if CLOUD_MODE_ENABLED:
+            h = str(hostname or "").strip().lower()
+            if not h:
+                return False
+            if CLOUD_ALLOWED_HOSTS:
+                return h in CLOUD_ALLOWED_HOSTS or any(h.endswith(f".{d}") for d in CLOUD_ALLOWED_HOSTS)
+            return True
         return False
 
     def _is_lan_authenticated(self) -> bool:
         if not LAN_MODE_ENABLED or not LAN_AUTH_TOKEN:
             return True
         client_ip = str((self.client_address or ("", 0))[0] or "")
-        if client_ip in ("127.0.0.1", "::1", "localhost"):
+        if not CLOUD_MODE_ENABLED and client_ip in ("127.0.0.1", "::1", "localhost"):
             return True
         cookie_hdr = self.headers.get("Cookie") or ""
         for part in cookie_hdr.split(";"):
@@ -924,10 +934,10 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
         return False
 
     def _check_local_request(self, require_same_origin: bool = False) -> tuple[bool, str]:
-        """Validate Host and browser Origin/Referer against localhost (or private LAN when --lan is enabled)."""
+        """Validate Host and browser Origin/Referer against localhost (or LAN/cloud host)."""
         host_hdr = self.headers.get("Host", "")
+        hostname = _extract_host_without_port(host_hdr) if host_hdr else ""
         if host_hdr:
-            hostname = _extract_host_without_port(host_hdr)
             if not self._is_host_allowed(hostname):
                 return False, "Forbidden Host header"
         if require_same_origin:
@@ -936,13 +946,13 @@ class TavernRequestHandler(BaseHTTPRequestHandler):
                 if origin.lower() == "null":
                     return False, "Blocked null Origin"
                 ohost = (urlparse(origin).hostname or "").lower()
-                if not self._is_host_allowed(ohost):
+                if not self._is_host_allowed(ohost) or (CLOUD_MODE_ENABLED and hostname and ohost != hostname):
                     return False, "Blocked cross-origin request"
             else:
                 referer = (self.headers.get("Referer") or "").strip()
                 if referer:
                     rhost = (urlparse(referer).hostname or "").lower()
-                    if not self._is_host_allowed(rhost):
+                    if not self._is_host_allowed(rhost) or (CLOUD_MODE_ENABLED and hostname and rhost != hostname):
                         return False, "Blocked cross-origin referer"
         return True, ""
 
@@ -3394,9 +3404,40 @@ def run_server(
     open_browser: bool = False,
     lan_mode: bool = False,
     lan_pin: str = "",
+    cloud_mode: bool = False,
 ) -> None:
-    global LAN_MODE_ENABLED, LAN_PIN_CODE, LAN_AUTH_TOKEN
-    if lan_mode or host == "0.0.0.0":
+    global LAN_MODE_ENABLED, LAN_PIN_CODE, LAN_AUTH_TOKEN, CLOUD_MODE_ENABLED, CLOUD_ALLOWED_HOSTS
+    is_cloud = bool(
+        cloud_mode
+        or str(os.environ.get("RENDER") or "").strip().lower() in ("1", "true", "yes")
+        or str(os.environ.get("SPACE_ID") or "").strip() != ""
+        or str(os.environ.get("AGY_CLOUD_MODE") or "").strip().lower() in ("1", "true", "yes")
+    )
+    CLOUD_MODE_ENABLED = is_cloud
+    CLOUD_ALLOWED_HOSTS = set()
+    if is_cloud:
+        host = "0.0.0.0"
+        env_port = str(os.environ.get("PORT") or "").strip()
+        if env_port.isdigit():
+            port = int(env_port)
+        elif str(os.environ.get("SPACE_ID") or "").strip():
+            port = 7860
+        for env_key in ("RENDER_EXTERNAL_HOSTNAME", "SPACE_HOST", "AGY_ALLOWED_HOSTS"):
+            raw_h = str(os.environ.get(env_key) or "").strip()
+            for part in raw_h.split(","):
+                h = part.strip().lower()
+                if h:
+                    CLOUD_ALLOWED_HOSTS.add(h)
+        access_pin = str(lan_pin or os.environ.get("AGY_ACCESS_PIN") or "").strip()
+        if access_pin:
+            LAN_MODE_ENABLED = True
+            LAN_PIN_CODE = access_pin
+            LAN_AUTH_TOKEN = secrets.token_hex(24)
+        else:
+            LAN_MODE_ENABLED = False
+            LAN_PIN_CODE = ""
+            LAN_AUTH_TOKEN = ""
+    elif lan_mode or host == "0.0.0.0":
         host = "0.0.0.0"
         LAN_MODE_ENABLED = True
         LAN_PIN_CODE = str(lan_pin or "").strip() or f"{secrets.randbelow(900000) + 100000}"
@@ -3409,17 +3450,20 @@ def run_server(
         sys.stdout.reconfigure(encoding="utf-8")
 
     chosen_port: int | None = None
-    for candidate in range(port, port + 20):
-        if _port_in_use(host, candidate):
-            if _probe_instance_id(host, candidate) == INSTANCE_ID:
-                url = f"http://{host}:{candidate}"
-                print(f"AGY-Tavern Web UI is already running for this folder at {url}", flush=True)
-                if open_browser:
-                    webbrowser.open(url)
-                return
-            continue
-        chosen_port = candidate
-        break
+    if is_cloud:
+        chosen_port = port
+    else:
+        for candidate in range(port, port + 20):
+            if _port_in_use(host, candidate):
+                if _probe_instance_id(host, candidate) == INSTANCE_ID:
+                    url = f"http://{host}:{candidate}"
+                    print(f"AGY-Tavern Web UI is already running for this folder at {url}", flush=True)
+                    if open_browser:
+                        webbrowser.open(url)
+                    return
+                continue
+            chosen_port = candidate
+            break
 
     if chosen_port is None:
         raise RuntimeError(f"Ports {port}-{port + 19} are all occupied.")
@@ -3460,6 +3504,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--open", action="store_true", help="Automatically open the Web UI in default browser")
     parser.add_argument("--lan", action="store_true", help="Enable PIN-protected LAN phone access (binds 0.0.0.0)")
-    parser.add_argument("--pin", default="", help="Optional custom PIN code when --lan is enabled")
+    parser.add_argument("--cloud", action="store_true", help="Enable cloud hosting mode (Railway/Render/Docker; reads PORT env var)")
+    parser.add_argument("--pin", default="", help="Optional custom PIN code when --lan or --cloud is enabled")
     args = parser.parse_args()
-    run_server(args.host, args.port, open_browser=args.open, lan_mode=args.lan, lan_pin=args.pin)
+    run_server(args.host, args.port, open_browser=args.open, lan_mode=args.lan, lan_pin=args.pin, cloud_mode=args.cloud)

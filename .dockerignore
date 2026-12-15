@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.git/
+data/api_config.json
+data/config.json
+data/directives.json
+data/accounts/
+data/sessions/*.json
+data/logs/
+data/voice_cache_ext/
+data/sfx/
+data/cg/
+data/drafts/
+runtime/
+android/
