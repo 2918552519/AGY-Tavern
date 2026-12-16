@@ -304,7 +304,7 @@ def evaluate_lorebooks(
     # Sort by insertion order (higher order = higher priority, or SillyTavern order)
     ordered = sorted(
         activated.values(),
-        key=lambda e: (0 if e.get("constant") else 1, -int(e.get("order", 100)), e["uid"]),
+        key=lambda e: (0 if e.get("constant") else 1, -int(e.get("order", 100)), str(e.get("uid", ""))),
     )
 
     # Split budget pools: Constant entries NEVER starve dynamic keyword/sticky entries
